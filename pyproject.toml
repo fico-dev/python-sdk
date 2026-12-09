@@ -1,0 +1,98 @@
+[project]
+name = "fico-sdk"
+dynamic = ["version"]
+description = "Official Python SDK for the FICO® platform."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "FICO" }]
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.11,<3",
+]
+keywords = ["fico", "sdk"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/fico-dev/python-sdk"
+
+# maturin builds the wheel: the Rust bridge in src/ (Cargo.toml) as the
+# extension module fico_sdk._core, and the Python package in python/. The
+# version is Cargo.toml's.
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[tool.maturin]
+python-source = "python"
+module-name = "fico_sdk._core"
+# The stable ABI for every CPython from 3.11. The free-threaded wheel is
+# built with `--features abi3t` on a free-threaded CPython 3.15 (`-i
+# python3.15t`); on any other interpreter, that gives a version-specific wheel.
+features = ["abi3"]
+
+[dependency-groups]
+dev = [
+    "maturin==1.16.0",
+    "mypy==2.4.1",
+    "numpydoc==1.11.0",
+    "pre-commit==4.7.0",
+    "pytest==9.2.0",
+    "ruff==0.17.4",
+    "zizmor==1.33.1",
+]
+
+# uv manages the venv and the dev tools, and installs the project's
+# dependencies, but never builds the project: `just develop` does, with
+# `maturin develop`.
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["python", "tests"]
+# The plans' Markdown holds sketches of code, laid out for reading, not for ruff.
+extend-exclude = ["plans"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "C",    # flake8-comprehensions and mccabe
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "D",    # pydocstyle: every public item has a docstring
+    "ANN",  # flake8-annotations: every parameter and return has a type
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are typed, but not documented.
+"tests/**" = ["D"]
+
+[tool.mypy]
+strict = true
+files = ["python", "tests"]
+mypy_path = "python"
+
+[tool.numpydoc_validation]
+# Every check, except the ones the plan leaves to judgment (§5.10):
+# examples, see also and an extended summary.
+checks = ["all", "EX01", "SA01", "ES01"]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests", "python"]
+addopts = ["--doctest-modules", "--import-mode=importlib", "--strict-markers", "--strict-config"]
+xfail_strict = true
