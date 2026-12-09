@@ -1,0 +1,36 @@
+[package]
+name = "fico-sdk-python"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "The Rust bridge of the FICO® Python SDK, built into fico_sdk._core."
+license = "Apache-2.0"
+repository = "https://github.com/fico-dev/python-sdk"
+readme = "README.md"
+authors = ["FICO"]
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# PyO3's stable ABI, one per wheel: `abi3` for every CPython from 3.11, and
+# `abi3t` for the free-threaded builds from 3.15. maturin passes one per build.
+abi3 = ["pyo3/abi3-py311"]
+abi3t = ["pyo3/abi3t-py315"]
+
+[dependencies]
+fico-sdk = "0.0.2"
+pyo3 = "0.30"
+serde = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"

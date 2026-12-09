@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Rust: the bridge crate in src/ (built into fico_sdk._core).
+# Cargo's build artifacts, and maturin's wheels under target/wheels/.
+/target/
+# The extension module that `maturin develop` writes on Windows.
+*.pyd
+# Backup files from rustfmt.
+**/*.rs.bk
+# Debug information from MSVC builds on Windows.
+*.pdb
+# Stack traces that rustc dumps on an internal compiler error.
+rustc-ice-*.txt
