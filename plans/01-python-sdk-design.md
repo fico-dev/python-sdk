@@ -481,7 +481,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 
 **Platform runs' input.** `create_run` and `clone_run` take Rust's input fields as they are: `input` (a `dict`), `input_file`, `input_dir`, `managed_input_id` or `upload_id`, exactly one, which the Rust SDK checks. `upload_data` also takes `bytes`, the SDK-only source that the tool schema leaves out.
 
-**`sync_workspace`** takes the `Platform` it syncs to as a parameter, as Rust does: `local.sync_workspace(platform=platform, workspace_id=…, platform_workspace_id=…)`. The async form takes an `AsyncPlatform`.
+**`sync_workspace`** takes the `Platform` it syncs to as a parameter, as Rust does: `local.sync_workspace(platform=platform, workspace_id=…, platform_workspace_id=…)`.
 
 ### 6.2 Module functions and types
 
