@@ -595,7 +595,7 @@ just verify       # every check of §8.2
 just hooks        # every pre-push hook, by hand
 ```
 
-It needs rustup (`rust-toolchain.toml` pins the Rust SDK's toolchain), `just`, `cargo-deny`, `uv`, `git` and a C compiler (the Rust SDK's TLS stack builds `aws-lc-sys`). `uv` installs Python (`.python-version`: 3.11, the oldest supported, so the checks catch newer syntax) and the dev tools, pinned in `pyproject.toml`'s `dev` group and `uv.lock`: `maturin`, `pytest`, `ruff`, `mypy`, `numpydoc` and `pre-commit`. `scripts/setup.sh` also installs `cargo-public-api` and the nightly toolchain whose rustdoc JSON it reads (§7.1). `Cargo.lock` and `uv.lock` are committed.
+It needs rustup (`rust-toolchain.toml` pins the Rust SDK's toolchain), `just`, `cargo-deny`, `uv`, `git` and a C compiler (the Rust SDK's TLS stack builds `aws-lc-sys`). `uv` installs Python (`.python-version`: 3.11, the oldest supported, so the checks catch newer syntax) and the dev tools, pinned in `pyproject.toml`'s `dev` group and `uv.lock`: `maturin`, `pytest`, `ruff`, `mypy`, `numpydoc`, `pre-commit` and `zizmor`. `scripts/setup.sh` also installs `cargo-public-api` and the nightly toolchain whose rustdoc JSON it reads (§7.1). `Cargo.lock` and `uv.lock` are committed.
 
 `pyproject.toml` holds the package metadata (`fico-sdk`, Apache-2.0, `requires-python = ">=3.11"`, one runtime dependency: `pydantic>=2.11,<3`; the version is `Cargo.toml`'s, `dynamic = ["version"]`, so `fico_sdk.VERSION` is always the wheel's), maturin's settings (`python-source = "python"`, `module-name = "fico_sdk._core"`, `features = ["abi3"]` by default, with the release passing `abi3t` for the free-threaded wheel, §11.1; no `pyo3/extension-module`, which PyO3 0.30 deprecates), and the tools' settings. uv manages `.venv` and the dev tools but never builds the project (`[tool.uv] package = false`, as in the CLI): `just develop` is `maturin develop --uv`, and `just test` and `just typecheck` run it first, so `uv run` never starts a release build of its own.
 
@@ -611,9 +611,10 @@ Each check is a `just` recipe, a pre-push hook and a CI job of the same name, as
 | Build | `just build` | `maturin build --release`: the optimized wheel, as users get it |
 | Tests | `just test` | `maturin develop`, then `pytest` (§7.1–§7.3, doctests included) |
 | Dependencies | `just deny` | `cargo deny check` against `deny.toml` |
+| Workflows | `just zizmor` | `zizmor` over the workflows and the Dependabot config: unpinned actions, template injection and the like |
 
 - **Hooks.** `.pre-commit-config.yaml` has one `local` hook per check (`stages: [pre-push]`, `always_run`, `pass_filenames: false`), plus `just clean-stale` first, with the CLI's comments and its rules for small output. `scripts/setup.sh` installs them from a venv in the git dir that every worktree shares, as the CLI does.
-- **CI.** `.github/workflows/ci.yml`, "CI/CD checks", on pull requests and pushes to `main`: one job per check on `ubuntu-latest`, with the CLI's pinned actions, `rustup toolchain install`, `just` and `uv`. The test job also runs on `macos-15` and `windows-2025`, since the executor and paths differ there, on Python 3.11 and the newest release, and on the newest free-threaded release (`3.15t`) with the `abi3t` build.
+- **CI.** `.github/workflows/ci.yml`, "CI/CD checks", on pull requests and pushes to `main`: one job per check, named `python-sdk / <check>`, on `ubuntu-24.04`, with the CLI's pinned actions and harden-runner, `rustup toolchain install`, `just` and `uv`. The build job also runs on `macos-15` and `windows-2025`, and so does the test job, since the executor and paths differ there, on Python 3.11 and the newest release, and on the newest free-threaded release (`3.15t`) with the `abi3t` build. Dependabot (`.github/dependabot.yml`) updates the actions, `Cargo.lock` and `uv.lock` weekly, and `.github/CODEOWNERS` gives the build and CI files to `@fico-dev/dev`, as in the CLI.
 - **Docs.** The Reference docs task (Wave 5) adds `just doc`, which builds the API reference (§11.3) and fails on a warning, with its hook and its CI job.
 - **The pin.** `fico-sdk`'s version in `Cargo.toml` names a crates.io release. A task that needs a newer Rust SDK moves it and runs `cargo update -p fico-sdk` (§9.1, rule 5); `tests/drift/rust_public_api.txt` changes with it.
 
@@ -726,7 +727,7 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
-| CI/CD checks and pre-push hooks | §8.2: `.github/workflows/ci.yml`, `.pre-commit-config.yaml`, `deny.toml`, `scripts/clean.sh`, the `justfile` recipes `deny`, `clean`, `clean-stale`, `hooks` and `verify`, the hook steps of `scripts/setup.sh`, and the CONTRIBUTING sections on hooks and cleaning | Repo bootstrap |
+| CI/CD checks and pre-push hooks | §8.2: `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/CODEOWNERS`, `.gitattributes`, `.pre-commit-config.yaml`, `deny.toml`, `scripts/clean.sh`, the `justfile` recipes `deny`, `zizmor`, `clean`, `clean-stale`, `hooks` and `verify`, the hook steps of `scripts/setup.sh`, and the CONTRIBUTING sections on hooks and cleaning | Repo bootstrap |
 | Full scaffolding | All of §5.1 and §10. The whole bridge (`src/`), working and tested (`tests/test_bridge.py`, §7.3): the runtime, the conversions, the callbacks, the `bind!` macro and every declaration in `platform.rs`, `local.rs` and `modules.rs`, the errors of §5.5, the four roots and their constructors (`Platform(client, home, uv, console_url)`, `Local(home, uv, detached)` with the executor's registration, §5.7), and `Client(base_url, bearer_token=…)`, since every test builds a `Platform` on the mock server; the other hand-written bindings as stubs. `_core.pyi`. Every Python method, mixin, model, enum and module of §6 as a stub (`from_profile` and `_executor.py` too), `_models.py`, every re-export and aggregation line, `tests/mock_server/`, `tests/support/`, and the parity test with `rust_surface.toml` and `just public-api` (§7.1) | Repo bootstrap |
 
 **Wave 3.** Every task is blocked by both Wave 2 tasks: CI/CD checks and pre-push hooks, and Full scaffolding.
@@ -813,7 +814,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **Free-threaded wheel:** built with `-i python3.15t --features abi3t`, tagged `cp315-abi3.abi3t`; it imports on 3.15t with the GIL off (§11.1).
     - **Rust SDK:** `fico-sdk` 0.0.2 comes from crates.io, so building needs no access to any git repository.
 
-* **CI/CD checks and pre-push hooks** (Wave 2): To do.
+* **CI/CD checks and pre-push hooks** (Wave 2): ✅ Done. As built:
+    - **Checks:** `just verify` runs `fmt-check`, `lint`, `typecheck`, `build`, `test`, `deny` and `zizmor`; each is a pre-push hook and a CI job, with the hook `clean` (`just clean-stale`) first. `zizmor` joins the checks of §8.2, as in the CLI and the Rust SDK, and is a dev tool in `pyproject.toml`.
+    - **Pythons:** `UV_PYTHON` picks the Python that `just test` builds `.venv` with, and `just features=abi3t test` passes the bridge's `abi3t` feature to `maturin develop`. The test job runs on 3.11, 3.14 and 3.15t, on each OS: CI's `uv` (0.12.5, as in the CLI) knows 3.15 only as a release candidate, so 3.14 is the newest stable release there.
+    - **Hooks:** `scripts/setup.sh` installs `pre-commit` from `.git/pre-commit-venv`, as the CLI does, then runs every hook once from `.venv`, so the hooks' recipes build into the worktree's venv.
+    - **Dependencies:** `deny.toml` is the Rust SDK's, with its `chrono` exception. Its first run found advisories in `serde_json` 1.0.154 and `url` 2.5.8, so `Cargo.lock` moved to 1.0.157 and 2.5.9.
+    - **Not here:** `just doc` and its job come with the Reference docs task, `integration.yml` with the Live integration suite, and `release.yml` with Release builds.
 
 * **Full scaffolding** (Wave 2): To do.
 

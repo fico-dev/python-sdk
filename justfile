@@ -1,12 +1,17 @@
 default:
     @just --list
 
+# The bridge's cargo features for `develop`, and so for `test` and
+# `typecheck`: `just features=abi3t test` builds for the free-threaded
+# CPython. Empty, the build uses pyproject.toml's `abi3`.
+features := ""
+
 setup:
     bash scripts/setup.sh
 
 # Builds the bridge into .venv and installs fico_sdk there, editable
 develop:
-    uv run --locked maturin develop --uv --locked --quiet
+    uv run --locked maturin develop --uv --locked --quiet {{ if features == "" { "" } else { "--features " + features } }}
 
 # The optimized wheel, as users get it, into target/wheels/
 build:
@@ -33,3 +38,28 @@ lint:
 typecheck: develop
     uv run --locked mypy
     uv run --locked python -m mypy.stubtest fico_sdk._core
+
+deny:
+    cargo deny --locked check
+
+# Checks the workflows and the Dependabot config for security issues. With a
+# GitHub token, from `GH_TOKEN` or `gh`, it also runs the audits that ask
+# GitHub, such as for impostor commits; without one, only the offline audits.
+zizmor:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "${GH_TOKEN:-}" ] && token=$(gh auth token 2>/dev/null); then
+        export GH_TOKEN="$token"
+    fi
+    uv run --locked zizmor --no-progress .
+
+clean:
+    cargo clean
+
+clean-stale:
+    bash scripts/clean.sh
+
+hooks:
+    uv run --locked pre-commit run --all-files --hook-stage pre-push
+
+verify: fmt-check lint typecheck build test deny zizmor

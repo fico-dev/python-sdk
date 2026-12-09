@@ -44,6 +44,7 @@ dev = [
     "pre-commit==4.7.0",
     "pytest==9.2.0",
     "ruff==0.17.4",
+    "zizmor==1.33.1",
 ]
 
 # uv manages the venv and the dev tools, and installs the project's
