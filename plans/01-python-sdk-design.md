@@ -437,7 +437,7 @@ Every public item is documented as nextmv-py documents its own (R5): numpy-style
 **Enforced by `just lint`** (§8.2), on every push and in CI:
 
 - `ruff check` with the `D` (pydocstyle, `convention = "numpy"`) and `ANN` (annotations) rules: every public item has a docstring, and every parameter and return has a type.
-- `numpydoc lint`, with `numpydoc`'s validation, over the public API: every parameter is documented and no other, in order; the summary is imperative and ends with a period; Returns and Raises are there; the types in the docstring match the signature's. It skips only the checks numpydoc marks optional that this plan leaves to judgment (`EX01`, examples; `SA01`, see also; `ES01`, an extended summary) and an enum's inherited `*values`.
+- `numpydoc lint`, with `numpydoc`'s validation, over the public API: every parameter is documented and no other, in order; the summary is imperative and ends with a period; Returns and Raises are there; the types in the docstring match the signature's. It skips only the checks numpydoc marks optional that this plan leaves to judgment (`EX01`, examples; `SA01`, see also; `ES01`, an extended summary) and an enum's inherited `*values`. A stub skips the checks its one-line docstring fails until its task finishes it (§10).
 - `pytest --doctest-modules`, which runs every example that needs no platform; the others are marked `+SKIP` (§7.3).
 
 ## 6. The Rust surface, mapped
@@ -642,7 +642,7 @@ Every task follows them, without exception.
 2. **Models.** Finish `_types/<noun>.py` (§5.4): every field, with its type, alias, default and docstring, taken from the Rust field's rustdoc, and each class's and enum's numpy docstring (§5.10): summary, import line, Parameters (or Attributes for an enum) with every field, and an example when one is short.
 3. **Methods.** Finish the mixin in `_<root>/<noun>.py`: every parameter of the Rust params, required ones first, optional ones with their defaults (D6), and the numpy docstring of §5.10, from the method's rustdoc: an imperative summary, every parameter, the return, every exception from the method's own `# Errors` section and the shared ones, and a short example with keyword arguments unless that would be complicated. Every parameter and the return are typed. The bindings are the scaffold's and already work (§5.2): a noun's task writes no Rust, unless its methods take a callback or a Rust type that is not data, which its description says.
 4. **Tests.** `tests/test_decision_<root>_<noun>.py` against the mock server (§7.3), and the noun's samples for the round-trip test (§7.2).
-5. **Remove the stubs** in your files: every `TODO(<branch>)`, every `raise NotImplementedError` and every one-line stub docstring of §10. `just verify` passes, with its docstring and type checks, and so do the parity and drift tests for your items.
+5. **Remove the stubs** in your files: every `TODO(<branch>)`, every `# numpydoc ignore=`, every `raise NotImplementedError` and every one-line stub docstring of §10. `just verify` passes, with its docstring and type checks, and so do the parity and drift tests for your items.
 6. **Mark the task done in this plan** (§15), in the same PR: replace its `To do` with `✅ Done ([#N](PR link)).`, add `As built:` with the decisions later tasks rely on, and fix every section the task built differently. Edit only your own §15 entry; the blank lines between entries let parallel PRs merge without conflicts.
 
 Tasks that are not about a noun (bootstrap, CI, scaffolding, runtime, executor, auth, release) follow steps 1, 5 and 6, with the rest in their own descriptions.
@@ -657,6 +657,7 @@ class EnvironmentMixin(_PlatformBase):
     def get_environment(self, workspace_id: str, environment_id: str) -> Environment:
         """Get an environment."""
         # TODO(environments): complete `Platform.get_environment`.
+        # numpydoc ignore=PR01,RT01
         return _parse(Environment, _core.platform_get_environment(
             self._inner, workspace_id, environment_id
         ))
@@ -667,8 +668,9 @@ class EnvironmentMixin(_PlatformBase):
 - **A hand-written binding's stub** (callbacks, Rust types that are not data) raises `NotImplementedError` with the item's Python name. It never panics.
 - **Enums are complete in the scaffold:** every member, with `UNKNOWN` where Rust has one, so the tasks that share an enum (`ContentFormat`, `AccountMemberRole`, `ControlType`, …) never wait for each other.
 - **Models** start with the fields the scaffold knows (the Rust fields' names and types) and a one-line docstring each; the noun's task checks them against the Rust types, which the drift test then enforces.
-- **Stub docstrings are one line** (the imperative summary) and every stub is fully typed, so `ruff` and `mypy` pass from the start. `numpydoc lint` runs only on finished items until the release gate: `rust_surface.toml` marks each item done, so a task's checks start when it lands. From the release gate on, it runs on every public item.
-- **Release gate.** Before 0.1.0, CI fails on any `TODO(` and any `NotImplementedError` in `src/` and `python/` (Wave 6).
+- **Stub docstrings are one line** (the imperative summary) and every stub is fully typed, so `ruff` and `mypy` pass from the start.
+- **numpydoc skips a stub** through numpydoc's own inline ignore: right under the TODO, `# numpydoc ignore=` lists the checks the one-line docstring fails: `PR01` when the stub has parameters, which it doesn't document, and `RT01` when it returns a value, since it has no Returns section. A stub that fails neither has no comment. numpydoc applies the comment to the last `def` or `class` before it, so it comes before any nested one, and it reads the rest of the line as check codes, so nothing follows them. The task that finishes the item removes it with the TODO, so the item's checks start when the task lands.
+- **Release gate.** Before 0.1.0, CI fails on any `TODO(` and any `NotImplementedError` in `src/` and `python/`, and on any `numpydoc ignore` in `python/`, so `numpydoc lint` checks every public item from then on (Wave 6).
 
 ## 11. Distribution
 
@@ -777,7 +779,7 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
-| Release gate and 0.1.0 | The checks of §10 (no `TODO(`, no `NotImplementedError`, `numpydoc lint` on every public item), the parity test with no gaps, PyPI trusted publishing, removing every plan and nextmv mention from code comments, and publishing `v0.1.0` | Every other task |
+| Release gate and 0.1.0 | The checks of §10 (no `TODO(`, no `NotImplementedError`, no `numpydoc ignore`, so `numpydoc lint` checks every public item), the parity test with no gaps, PyPI trusted publishing, removing every plan and nextmv mention from code comments, and publishing `v0.1.0` | Every other task |
 
 **Rust SDK changes** (§12): the runtime helpers (P1), released in `fico-sdk` 0.0.2.
 
@@ -819,6 +821,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **Pythons:** `UV_PYTHON` picks the Python that `just test` builds `.venv` with, and `just features=abi3t test` passes the bridge's `abi3t` feature to `maturin develop`. The test job runs on 3.11, 3.14 and 3.15t, on each OS: CI's `uv` (0.12.5, as in the CLI) knows 3.15 only as a release candidate, so 3.14 is the newest stable release there.
     - **Hooks:** `scripts/setup.sh` installs `pre-commit` from `.git/pre-commit-venv`, as the CLI does, then runs every hook once from `.venv`, so the hooks' recipes build into the worktree's venv.
     - **Dependencies:** `deny.toml` is the Rust SDK's, with its `chrono` exception. Its first run found advisories in `serde_json` 1.0.154 and `url` 2.5.8, so `Cargo.lock` moved to 1.0.157 and 2.5.9.
+    - **Stubs:** `numpydoc lint` skips a stub through numpydoc's inline `# numpydoc ignore=` comment (§10), checked with numpydoc 1.11.0. Marking finished items in `rust_surface.toml` instead would need a script that imports the built package, a build before `just lint`, and an edit to that shared file by every task. `just lint` is unchanged.
     - **Not here:** `just doc` and its job come with the Reference docs task, `integration.yml` with the Live integration suite, and `release.yml` with Release builds.
 
 * **Full scaffolding** (Wave 2): To do.

@@ -145,7 +145,9 @@ Python (plan §5.10):
   and `numpydoc lint`. A function or method documents every parameter, its
   return and every exception it can raise, and has a short example, with
   keyword arguments, unless that would be complicated. Examples are doctests,
-  which `just test` runs.
+  which `just test` runs. A stub (plan §10) skips the `numpydoc lint` checks
+  its one-line docstring fails with a `# numpydoc ignore=` comment, which you
+  remove with its `TODO(` when you finish it.
 - Every function and method, private ones and tests included, has a type for
   each parameter and its return, `-> None` included, enforced by ruff's `ANN`
   rules and `mypy --strict`.
