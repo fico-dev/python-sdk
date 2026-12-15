@@ -317,9 +317,18 @@ def test_ctrl_c_cancels_a_blocked_call(server: MockServer) -> None:
 
 
 def test_a_call_on_the_main_thread_wakes_to_run_signal_handlers() -> None:
-    before = _core._testing.wakeups()
-    _core._testing.sleep(0.3)
-    assert _core._testing.wakeups() - before >= 3
+    ran: list[float] = []
+    previous = signal.signal(signal.SIGINT, lambda *_: ran.append(time.monotonic()))
+    try:
+        started = time.monotonic()
+        timer = _interrupt_after(0.2)
+        _core._testing.sleep(1.5)
+        timer.join()
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    # The handler ran while the call was still blocked, not after it returned.
+    assert ran
+    assert ran[0] - started < 1.2
 
 
 def test_a_call_on_another_thread_is_never_woken_by_a_timer() -> None:
