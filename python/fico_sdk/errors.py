@@ -43,6 +43,7 @@ True
 import os
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from pydantic import ConfigDict
 
@@ -103,6 +104,28 @@ class FicoError(Exception):
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        """
+        Pickle the error with its attributes.
+
+        `BaseException.__reduce__` rebuilds `cls(*args)`, and `args` holds only the message, so an error with
+        attributes would not unpickle, e.g. one raised in a worker process.
+        """
+        state = dict(vars(self))
+        if isinstance(self, OSError):
+            # `OSError`'s own attributes are slots, not `__dict__` entries.
+            state.update(errno=self.errno, strerror=self.strerror, filename=self.filename)
+        return (_restore_error, (type(self), self.args, state))
+
+
+def _restore_error(cls: type[FicoError], args: tuple[Any, ...], state: dict[str, Any]) -> FicoError:
+    """Rebuild an error that `FicoError.__reduce__` took apart, without calling its `__init__`."""
+    error = cls.__new__(cls, *args)
+    BaseException.__init__(error, *args)
+    for name, value in state.items():
+        setattr(error, name, value)
+    return error
 
 
 class InvalidUrlError(FicoError, ValueError):

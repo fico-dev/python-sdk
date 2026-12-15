@@ -5,8 +5,10 @@ signals, threads, callbacks and output.
 """
 
 import asyncio
+import inspect
 import json
 import os
+import pickle
 import signal
 import subprocess
 import sys
@@ -36,6 +38,7 @@ from fico_sdk import (
     StatusError,
     WaitError,
     _core,
+    errors,
 )
 from fico_sdk._convert import _json, _parse, _parse_any
 from fico_sdk.decision import (
@@ -50,6 +53,7 @@ from fico_sdk.decision import (
     Platform,
     PollingOptions,
 )
+from fico_sdk.errors import ProfileProblem, ProfileProblemKind
 from mock_server import MockServer, Response
 from support import TOKEN, core_local, core_platform, fake_uv, platform
 
@@ -535,3 +539,42 @@ def test_the_constants_are_the_rust_sdk_s() -> None:
     assert fico_sdk.RUST_SDK_VERSION == _core.RUST_SDK_VERSION
     assert _core.UV_VERSION
     assert _core.UV_ENV == "FICO_UV"
+
+
+# Pickling
+
+
+@pytest.mark.parametrize("name", errors.__all__)
+def test_errors_survive_pickling(name: str) -> None:
+    cls = getattr(errors, name)
+    if not (isinstance(cls, type) and issubclass(cls, FicoError)):
+        pytest.skip("not an error class")
+    arguments = {
+        "message": "boom",
+        "url": "http://x",
+        "reason": "why",
+        "name": "X-Header",
+        "after": 1.5,
+        "status": 404,
+        "body": "{}",
+        "location": "http://y",
+        "path": "/tmp/x",
+        "errno": 2,
+        "strerror": "No such file",
+        "program": "uv",
+        "stderr": "bad",
+        "kind": "run",
+        "id": "r1",
+        "session": "default",
+        "profile": "p",
+        "problem": ProfileProblem(kind=ProfileProblemKind.UNKNOWN),
+    }
+    parameters = inspect.signature(cls.__init__).parameters
+    kwargs = {key: value for key, value in arguments.items() if key in parameters}
+    error = cls(**kwargs)  # type: ignore[arg-type]
+    clone = pickle.loads(pickle.dumps(error))
+    assert type(clone) is cls
+    assert clone.args == error.args
+    assert vars(clone) == vars(error)
+    if isinstance(error, OSError) and isinstance(clone, OSError):
+        assert (clone.errno, clone.strerror, clone.filename) == (error.errno, error.strerror, error.filename)
