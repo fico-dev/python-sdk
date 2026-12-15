@@ -90,6 +90,9 @@ mypy_path = "python"
 # Every check, except the ones the plan leaves to judgment (§5.10):
 # examples, see also and an extended summary.
 checks = ["all", "EX01", "SA01", "ES01"]
+# The public API only: no private name, and no special method, such as
+# `__init__`, whose parameters its class's docstring documents (§5.10).
+exclude = ['\._[A-Za-z]\w*$', '\.__\w+__$']
 
 [tool.pytest.ini_options]
 minversion = "9.0"
