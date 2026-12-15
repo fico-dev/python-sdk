@@ -98,4 +98,7 @@ exclude = ['\._[A-Za-z]\w*$', '\.__\w+__$']
 minversion = "9.0"
 testpaths = ["tests", "python"]
 addopts = ["--doctest-modules", "--import-mode=importlib", "--strict-markers", "--strict-config"]
+# The tests import the mock server and the test support as `mock_server` and
+# `support`.
+pythonpath = ["tests"]
 xfail_strict = true
