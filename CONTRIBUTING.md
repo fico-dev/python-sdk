@@ -60,15 +60,19 @@ just develop
 changing Rust code, run `just develop` again (or any recipe that runs it);
 changes to Python files need no rebuild, since the install is editable.
 
+`just develop` builds the bridge with its `testing` feature, which adds
+`fico_sdk._core._testing`: the helpers that the bridge's tests call, such as a
+panic and a callback emitter. `just build` and the wheels leave it out.
+
 ## Common tasks
 
 ```bash
-just develop      # maturin develop: builds the bridge into .venv, editable
+just develop      # maturin develop: builds the bridge into .venv, editable, with `testing`
 just build        # maturin build --release: the optimized wheel, into target/wheels/
 just test         # just develop, then pytest, doctests included; extra arguments go to pytest
 just fmt          # cargo fmt and ruff format (rewrite files)
 just fmt-check    # cargo fmt --check and ruff format --check
-just lint         # cargo clippy, ruff check and numpydoc lint
+just lint         # cargo clippy (with `testing`), ruff check and numpydoc lint
 just typecheck    # just develop, then mypy --strict and stubtest
 just deny         # cargo deny check (licenses, advisories, bans, sources)
 just zizmor       # zizmor (security issues in the GitHub workflows)
