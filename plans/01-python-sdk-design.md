@@ -515,6 +515,7 @@ Each item here has its reason.
 - `Paginator::next`: `Client.paginate()` returns every item, as `collect` does.
 - `Response::into_bytes`: `Response.bytes` holds them.
 - `Local::with_executor`: `Local(detached=…)` sets it to this package's executor (§5.7).
+- `Resolved::client_builder`: `Resolved` is `#[non_exhaustive]`, so the bridge can't rebuild one from Python data; `Platform.from_profile` resolves and builds the client in one call. A later task adds a `Platform.from_resolved`-style binding (resolving again in Rust) if a user needs a client from an in-memory `Config`.
 
 ### 6.4 What workspace code reads and writes
 
