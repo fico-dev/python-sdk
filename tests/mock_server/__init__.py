@@ -1,11 +1,13 @@
 """An in-house HTTP server for the tests: it records requests and answers with queued responses.
 
 It is the stdlib's `http.server` on a free port of `127.0.0.1`, in a thread, as the Rust SDK has its own. Each request
-takes the next queued response, or the default one when the queue is empty (404 unless set). It never prints.
+takes the next queued response, or the default one when the queue is empty (404 unless set), after its `delay`. It
+never prints.
 """
 
 import json
 import threading
+import time
 from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -39,6 +41,8 @@ class Response:
     status: int = 200
     body: bytes = b""
     headers: dict[str, str] = field(default_factory=dict)
+    delay: float = 0.0
+    """Seconds to wait before answering, for the tests of time limits."""
 
     @staticmethod
     def json(value: object, status: int = 200) -> "Response":
@@ -115,12 +119,17 @@ class MockServer:
                     body=body,
                 )
                 response = server._next(request)
-                self.send_response(response.status)
-                for name, value in response.headers.items():
-                    self.send_header(name, value)
-                self.send_header("Content-Length", str(len(response.body)))
-                self.end_headers()
-                self.wfile.write(response.body)
+                time.sleep(response.delay)
+                try:
+                    self.send_response(response.status)
+                    for name, value in response.headers.items():
+                        self.send_header(name, value)
+                    self.send_header("Content-Length", str(len(response.body)))
+                    self.end_headers()
+                    self.wfile.write(response.body)
+                except OSError:
+                    # The client stopped waiting, e.g. after its time limit: nobody reads the answer.
+                    self.close_connection = True
 
             do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = _handle  # noqa: N815
 
