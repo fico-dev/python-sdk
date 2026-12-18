@@ -18,6 +18,7 @@ __all__ = [
     "Local",
     "Platform",
     "RUST_SDK_VERSION",
+    "Tool",
     "UV_ENV",
     "UV_VERSION",
     "VERSION",
@@ -159,6 +160,7 @@ __all__ = [
     "runtime_log",
     "runtime_write",
     "secrets_collection_without_values",
+    "tool_call",
     "tool_tools",
     "uv_install",
     "uv_path",
@@ -802,7 +804,29 @@ def mcp_serve_stdio(profile: str | None, home: StrPath | None) -> None: ...
 
 # tool.rs
 
-def tool_tools() -> None: ...
+@final
+class Tool:
+    """A `fico_sdk::tool::Tool`, one row of the catalog."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def title(self) -> str | None: ...
+    @property
+    def description(self) -> str: ...
+    @property
+    def input_schema(self) -> bytes: ...
+    @property
+    def is_local_only(self) -> bool: ...
+    @property
+    def is_read_only(self) -> bool: ...
+    @property
+    def is_read_only_in_remote_mode(self) -> bool: ...
+    @property
+    def is_destructive(self) -> bool: ...
+
+def tool_tools() -> list[Tool]: ...
+def tool_call(tool: Tool, arguments: bytes | None, platform: Platform | None, local: Local | None) -> bytes: ...
 
 # testing.rs, built with the `testing` feature only
 
@@ -813,6 +837,7 @@ class _Testing(Protocol):
     def emit(self, count: int, delay: float, callback: Callable[[int], object]) -> int: ...
     def emits_cancelled(self) -> int: ...
     def wakeups(self) -> int: ...
+    def tool_error(self, kind: str, message: str) -> None: ...
 
 _testing: _Testing
 """The bridge's test helpers (`src/testing.rs`)."""

@@ -20,6 +20,8 @@ parallel.
 - `fico_sdk.uv`: the SDK's pinned `uv`, which push and local Python runs use.
 - `fico_sdk.mcp`: the MCP server, which serves the operations as tools
   (`fico_sdk.tool`).
+- `fico_sdk.tool`: the operations as tools that an agent can call, for hosts
+  that run their own agent loop.
 - `fico_sdk.Client`: the HTTP transport under `Platform`, with retries and
   time limits.
 - `fico_sdk.errors`: the exceptions, all of them `FicoError`s, which this
