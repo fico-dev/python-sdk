@@ -841,7 +841,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Shared run types and polling** (Wave 3): To do.
 
-* **Manifest** (Wave 3): ✅ Done. As built:
+* **Manifest** (Wave 3): ✅ Done ([#12](https://github.com/fico-dev/python-sdk/pull/12)). As built:
     - **Functions:** `fico_sdk.decision.manifest` has `init(workspace_dir=None, manifest_type=ManifestType.PYTHON, content_format=ContentFormat.JSON, with_options=True, overwrite=False)`, `validate(workspace_dir=None)` and `write(workspace_dir, manifest)`, each one call to its `_core` binding; `write` passes `manifest.to_json()`. Callers import the module with `from fico_sdk.decision import manifest`: `decision/__init__.py` doesn't import it, so it stays as the scaffold wrote it.
     - **Enum parameters** take the enum type only (`manifest_type: ManifestType`), so `mypy --strict` checks them; a plain string still works at runtime, since the enums are `StrEnum`s. Other tasks' enum parameters do the same.
     - **Models:** one per type of `decision/types/manifest.rs`, mutable, with the Rust defaults (`default_factory` for nested models). serde's extra aliases (`pre_push`, `pip_requirements`, `multi_file`, and an option's `type`) are more `AliasChoices`; `option_type` is both the Rust name and the wire name. `ManifestPipRequirements`, an untagged enum, is a type alias, `str | list[str]`. `ManifestType`, `ManifestRuntime` and `ManifestPythonArch` have no `UNKNOWN`, since their Rust enums have no `Unknown` variant.
