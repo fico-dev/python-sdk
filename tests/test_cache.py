@@ -71,6 +71,17 @@ def test_info_lists_the_entries_most_recently_used_first(home: Path) -> None:
     ]
 
 
+def test_an_entry_without_last_used_at_reads_as_empty(home: Path) -> None:
+    entry = write_entry(home, "key", "example", "2026-01-02T00:00:00.000000Z", b"files")
+    description = json.loads((entry / "cache_info.json").read_text())
+    del description["last_used_at"]
+    (entry / "cache_info.json").write_text(json.dumps(description))
+
+    [dependency] = cache.info(home=home).dependencies
+
+    assert dependency.last_used_at == ""
+
+
 def test_a_home_of_none_is_fico_home(home: Path) -> None:
     write_entry(home, "key", "example", "2026-01-02T00:00:00.000000Z", b"files")
 
