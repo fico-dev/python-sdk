@@ -5,7 +5,7 @@ Python gives them: strings, paths, `bool`, `int` and `float` as they are, models
 binary data as a `bytearray`. Results come back as JSON `bytes`, or as `None`, `bool`, `str` and `Path`.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final, Protocol, Self, final, type_check_only
 
@@ -49,6 +49,7 @@ __all__ = [
     "manifest_init",
     "manifest_validate",
     "manifest_write",
+    "mcp_serve_http",
     "mcp_serve_stdio",
     "platform_build_exists",
     "platform_cancel_run",
@@ -800,7 +801,20 @@ def platform_push_workspace(
 
 # mcp.rs
 
-def mcp_serve_stdio(profile: str | None, home: StrPath | None) -> None: ...
+def mcp_serve_stdio(
+    local: Local, profile: str | None, home: StrPath | None, mode: str, read_only: bool, admin: bool
+) -> None: ...
+def mcp_serve_http(
+    host: str,
+    port: int,
+    allowed_hosts: Sequence[str] | None,
+    allowed_origins: Sequence[str] | None,
+    profile: str | None,
+    home: StrPath | None,
+    mode: str,
+    read_only: bool,
+    admin: bool,
+) -> None: ...
 
 # tool.rs
 
