@@ -849,7 +849,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **HTTP client** (Wave 3): To do.
 
-* **MCP server and tool catalog** (Wave 3): ✅ Done. As built:
+* **MCP server and tool catalog** (Wave 3): ✅ Done ([#13](https://github.com/fico-dev/python-sdk/pull/13)). As built:
     - **Profile:** `mcp.serve_stdio` and `serve_http` resolve the profile once, when they start, with `Config::load` and `Config::resolve` from `Env::from_process()`, into `ProfileProvider::new`, whose client sends the user agent of `Platform.from_profile` (`fico-sdk-python/<version> fico-sdk/<rust version>`, written in `src/mcp.rs`). As `fico mcp serve` does, without a profile stdio serves a context with only the `Local`, so only the local tools work, and HTTP raises `ProfileProvider::from_profile`'s `InvalidError` (`no profile is configured`), since the bridge can't build a `non_exhaustive` Rust error. Unlike the CLI, nothing warns (R7).
     - **Local:** the stdio server's `Local` is Python's `Local(home=home)`, detached, so its local runs use this package's executor (§5.7).
     - **Parameters:** `SurfaceOptions` and `HttpOptions` are parameters, and `Mode` crosses as its value. `host` must be an IP address, as a `SocketAddr` needs (`ValueError` otherwise). `allowed_hosts=None` and `allowed_origins=None` keep the Rust defaults, and a list is passed as it is, so `allowed_hosts=[]` turns the `Host` check off, as in Rust (the CLI keeps the defaults when it is given none).
