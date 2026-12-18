@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
@@ -73,6 +73,14 @@ def test_values_the_sdk_does_not_know_read_as_unknown() -> None:
     assert read.format.format_input.input_type is ContentFormat.UNKNOWN
     assert RunTypeConfiguration.model_validate({"type": "pipeline"}).run_type is RunType.UNKNOWN
     assert read.to_dict()["status_v2"] == "unknown"
+
+
+def test_values_that_are_not_strings_are_refused_not_read_as_unknown() -> None:
+    for value in (None, 5):
+        with pytest.raises(ValueError):
+            RunStatus(cast("str", value))
+        with pytest.raises(ValidationError):
+            FormatInput.model_validate({"type": value})
 
 
 def test_tracked_run_statuses_have_no_unknown_value() -> None:
@@ -155,6 +163,16 @@ def test_sync_results_are_told_apart_by_outcome() -> None:
 def test_a_metric_writes_its_value_when_it_is_null() -> None:
     assert MetricsIndicator(name="optimal", value=None).to_dict() == {"name": "optimal", "value": None}
     assert MetricsIndicator(name="cost", value=12.5).to_json() == '{"name":"cost","value":12.5}'
+
+
+def test_a_metric_selected_by_include_keeps_its_value() -> None:
+    metric = MetricsIndicator(name="cost", value=12.5)
+    assert metric.model_dump(include={"name"}) == {"name": "cost"}
+    assert metric.model_dump(include={"name", "value"}) == {"name": "cost", "value": 12.5}
+    null = MetricsIndicator(name="optimal", value=None)
+    assert null.model_dump(include={"name"}) == {"name": "optimal"}
+    assert null.model_dump(exclude={"value"}) == {"name": "optimal"}
+    assert null.model_dump(include={"name", "value"}, exclude_none=True) == {"name": "optimal", "value": None}
 
 
 def test_a_visual_reads_its_schema() -> None:

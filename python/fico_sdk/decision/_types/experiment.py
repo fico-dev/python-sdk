@@ -6,14 +6,13 @@ They are shared by every experiment: acceptance, scenario, shadow and switchback
 - `ExperimentStatus`: the status of an experiment.
 """
 
-from enum import StrEnum
-
 from fico_sdk import _core
+from fico_sdk._models import OrUnknown
 
 __all__ = ["ExperimentStatus"]
 
 
-class ExperimentStatus(StrEnum):
+class ExperimentStatus(OrUnknown):
     """
     Status of an experiment: an acceptance, scenario, shadow or switchback test.
 
@@ -63,11 +62,6 @@ class ExperimentStatus(StrEnum):
     """Deleting the experiment failed."""
     UNKNOWN = "unknown"
     """A value this version of the SDK does not know."""
-
-    @classmethod
-    def _missing_(cls, value: object) -> "ExperimentStatus":
-        """Read a value this version of the SDK does not know as `UNKNOWN`."""
-        return cls.UNKNOWN
 
     def is_terminal(self) -> bool:
         """

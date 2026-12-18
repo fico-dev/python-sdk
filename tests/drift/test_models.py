@@ -250,6 +250,17 @@ def test_model_matches_its_rust_type(model: Model) -> None:
     assert not found, f"{model.name} differs from its Rust type:\n" + "\n".join(found)
 
 
+ENUMS = [model for model in models() if model.is_enum and not model.stub and "UNKNOWN" in model.value.__members__]
+
+
+@pytest.mark.parametrize("model", ENUMS, ids=[model.name for model in ENUMS])
+def test_enums_with_unknown_read_unknown_strings_as_it(model: Model) -> None:
+    assert model.value("a value no version knows") is model.value.UNKNOWN
+    for value in (None, 5):
+        with pytest.raises(ValueError):
+            model.value(value)
+
+
 def test_variants_are_exported_unions_only() -> None:
     names = {model.name for model in models() if model.variant}
     assert names == {"RunSynced", "RunAlreadySynced", "RunSkipped"}

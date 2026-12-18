@@ -37,7 +37,7 @@ from pydantic import (
 )
 
 from fico_sdk import _core
-from fico_sdk._models import FicoModel
+from fico_sdk._models import FicoModel, OrUnknown
 
 __all__ = [
     "ComparisonValues",
@@ -98,13 +98,15 @@ class _WithValue(FicoModel):
     def _write_null_value(self, handler: SerializerFunctionWrapHandler, info: SerializationInfo) -> Any:  # noqa: ANN401
         """Write `value` when it is `None` too, which `exclude_none` drops: the Rust type requires it."""
         data = handler(self)
-        excluded = info.exclude is not None and "value" in info.exclude
-        if isinstance(data, dict) and "value" not in data and not excluded:
+        selected = (info.include is None or "value" in info.include) and (
+            info.exclude is None or "value" not in info.exclude
+        )
+        if isinstance(data, dict) and getattr(self, "value", None) is None and "value" not in data and selected:
             data["value"] = None
         return data
 
 
-class RunStatus(StrEnum):
+class RunStatus(OrUnknown):
     """
     Status of a run.
 
@@ -148,11 +150,6 @@ class RunStatus(StrEnum):
     UNKNOWN = "unknown"
     """A value this version of the SDK does not know, read from a response field. Requests can't use it."""
 
-    @classmethod
-    def _missing_(cls, value: object) -> "RunStatus":
-        """Read a value this version of the SDK does not know as `UNKNOWN`."""
-        return cls.UNKNOWN
-
     def is_terminal(self) -> bool:
         """
         Return whether a run with this status is done.
@@ -176,7 +173,7 @@ class RunStatus(StrEnum):
         return _core.run_status_is_terminal(self.value)
 
 
-class ContentFormat(StrEnum):
+class ContentFormat(OrUnknown):
     """
     Format of a run's input or output content.
 
@@ -204,13 +201,8 @@ class ContentFormat(StrEnum):
     UNKNOWN = "unknown"
     """A value this version of the SDK does not know, read from a response field. Requests can't use it."""
 
-    @classmethod
-    def _missing_(cls, value: object) -> "ContentFormat":
-        """Read a value this version of the SDK does not know as `UNKNOWN`."""
-        return cls.UNKNOWN
 
-
-class RunType(StrEnum):
+class RunType(OrUnknown):
     """
     Kind of run.
 
@@ -245,11 +237,6 @@ class RunType(StrEnum):
     """A run started by an ensemble run."""
     UNKNOWN = "unknown"
     """A value this version of the SDK does not know, read from a response field. Requests can't use it."""
-
-    @classmethod
-    def _missing_(cls, value: object) -> "RunType":
-        """Read a value this version of the SDK does not know as `UNKNOWN`."""
-        return cls.UNKNOWN
 
 
 class TrackedRunStatus(StrEnum):
