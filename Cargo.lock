@@ -339,6 +339,7 @@ version = "0.1.0"
 dependencies = [
  "fico-sdk",
  "pyo3",
+ "schemars",
  "serde",
  "serde_json",
  "tokio",

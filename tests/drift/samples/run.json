@@ -1,0 +1,342 @@
+{
+  "Format": [
+    { "input": { "type": "multi-file" }, "output": { "type": "json" } },
+    { "input": {} },
+    { "input": { "type": "csv-archive" } }
+  ],
+  "FormatInput": [{ "type": "json" }, {}],
+  "FormatOutput": [{ "type": "multi-file" }, {}],
+  "RunTypeConfiguration": [
+    { "type": "ensemble", "definition_id": "ens-1" },
+    { "type": "", "definition_id": "", "reference_id": "" },
+    { "type": "pipeline" },
+    {}
+  ],
+  "RunQueuing": [{ "priority": 1, "disabled": false }, {}],
+  "RunConfiguration": [
+    {
+      "execution_class": "integration",
+      "format": { "input": { "type": "json" } },
+      "run_type": { "type": "ensemble", "definition_id": "ens-1" },
+      "secrets_collection_id": "secrets-1",
+      "queuing": { "priority": 1, "disabled": false },
+      "integration_id": "warehouse"
+    },
+    {}
+  ],
+  "ExternalRunResult": [
+    {
+      "output_upload_id": "up-1",
+      "error_upload_id": "up-2",
+      "status": "failed",
+      "error_message": "infeasible",
+      "execution_duration": 2000,
+      "metrics_upload_id": "up-3",
+      "assets_upload_id": "up-4"
+    },
+    {}
+  ],
+  "TrackedRun": [
+    {
+      "status": "succeeded",
+      "input": { "vehicles": 5, "depot": null },
+      "output": "routes",
+      "duration": 5000,
+      "logs": "solving\ndone",
+      "name": "test-run",
+      "description": "A test run",
+      "input_file": "input.json",
+      "output_file": "output.json",
+      "logs_file": "logs.txt",
+      "input_dir_path": "inputs",
+      "output_dir_path": "outputs",
+      "metrics": { "cost": 12.5 },
+      "assets": [{ "name": "map" }]
+    },
+    { "status": "failed", "error": "infeasible", "logs": "no solution" }
+  ],
+  "Run": [
+    {
+      "id": "run-1",
+      "user_email": "user@example.com",
+      "name": "Monday",
+      "description": "Weekly plan",
+      "created_at": "2026-10-07T14:19:02Z",
+      "application_id": "routing",
+      "application_instance_id": "production",
+      "application_version_id": "v1",
+      "run_type": { "type": "", "definition_id": "", "reference_id": "" },
+      "execution_class": "small",
+      "runtime": "default",
+      "status": "running",
+      "status_v2": "running",
+      "queuing_priority": 3,
+      "queuing_disabled": false,
+      "experiment_id": "bench",
+      "metrics": { "status": "succeeded", "indicators": [{ "name": "cost", "value": 12.5 }] },
+      "input_id": "input-1",
+      "option_set": "set-1",
+      "options": { "duration": "30s" },
+      "request_options": { "duration": "30s" },
+      "options_summary": [{ "name": "duration", "value": "30s", "source": "instance" }],
+      "switchback_experiment": { "experiment_id": "sw", "plan_unit_index": 2 },
+      "scenario_id": "rainy",
+      "repetition": 1,
+      "input_set_id": "set"
+    },
+    {
+      "id": "run-2",
+      "user_email": "",
+      "name": "",
+      "description": "",
+      "created_at": "2026-10-07T14:19:02.123456Z",
+      "application_id": "routing",
+      "application_instance_id": "",
+      "application_version_id": "",
+      "run_type": { "type": "standard" },
+      "execution_class": "",
+      "runtime": "",
+      "status_v2": "paused"
+    }
+  ],
+  "SwitchbackExperimentRef": [{ "experiment_id": "sw", "plan_unit_index": 0 }],
+  "RunAsset": [
+    {
+      "id": "6f1c2d3e-0000-4000-8000-000000000001",
+      "name": "map",
+      "description": "Routes on a map",
+      "content_type": "json",
+      "visual": {
+        "schema": "geojson",
+        "type": "custom-tab",
+        "label": "Map",
+        "view_override": "wide",
+        "tab_order": 1,
+        "slot": 2
+      },
+      "error": { "code": "too-large" },
+      "created_at": "2026-10-07T14:19:02Z",
+      "size": 2048,
+      "download_url": "https://storage.example.com/assets/map?sig=x"
+    },
+    { "id": "6f1c2d3e-0000-4000-8000-000000000002", "created_at": "2026-10-07T14:19:02Z" }
+  ],
+  "RunAssetVisual": [{ "schema": "plotly", "type": "custom-tab", "label": "Chart" }],
+  "RunAssetError": [{ "code": "too-large" }],
+  "RunAssetContent": [
+    {
+      "asset": { "id": "6f1c2d3e-0000-4000-8000-000000000001", "created_at": "2026-10-07T14:19:02Z" },
+      "content": { "type": "FeatureCollection", "features": [] }
+    },
+    { "asset": { "id": "6f1c2d3e-0000-4000-8000-000000000003", "created_at": "2026-10-07T14:19:02Z" } }
+  ],
+  "MetricsIndicator": [{ "name": "cost", "value": 12.5 }, { "name": "optimal", "value": null }],
+  "RunInfoMetrics": [
+    { "status": "succeeded", "indicators": [{ "name": "cost", "value": 12.5 }] },
+    { "status": "failed", "error": "no metrics" }
+  ],
+  "OptionsSummaryItem": [{ "name": "duration", "value": "30s", "source": "run" }, { "name": "seed", "value": null, "source": "build" }],
+  "RunTrackingMetadata": [{ "cloned_run_id": "run-0", "input_id": "input-1" }, {}],
+  "OptionSummary": [{ "name": "duration", "source": "run", "value": "30s" }],
+  "RunOptions": [
+    {
+      "active_options": { "duration": "30s" },
+      "options_summary": [{ "name": "duration", "value": "30s", "source": "run" }],
+      "request_options": { "duration": "30s" }
+    },
+    {}
+  ],
+  "RunIntegration": [
+    { "id": "warehouse", "provider": "databricks", "run_id": "123", "details": { "job": 7 } },
+    { "id": "warehouse", "provider": "databricks", "run_id": "124" }
+  ],
+  "Metadata": [
+    {
+      "status": "succeeded",
+      "status_v2": "succeeded",
+      "created_at": "2026-10-07T14:19:02.123456Z",
+      "initiated_at": "2026-10-07T14:19:03Z",
+      "duration": 5021,
+      "execution_duration": 4890,
+      "input_size": 1024,
+      "output_size": 2048,
+      "error": "",
+      "application_id": "routing",
+      "application_instance_id": "production",
+      "application_version_id": "v1",
+      "secrets_collection_id": "secrets-1",
+      "execution_class": "small",
+      "experiment_id": "bench",
+      "experiment_type": "acceptance",
+      "runtime": "default",
+      "run_type": { "type": "standard", "definition_id": "", "reference_id": "" },
+      "format": { "input": { "type": "json" }, "output": { "type": "json" } },
+      "options": {
+        "active_options": { "duration": "30s" },
+        "request_options": { "duration": "30s" },
+        "options_summary": [{ "name": "duration", "value": "30s", "source": "run" }]
+      },
+      "queuing_priority": 3,
+      "queuing_disabled": false,
+      "statistics": { "schema": "v1" },
+      "metrics": { "cost": 1250.75, "optimal": true },
+      "integration": { "id": "warehouse", "provider": "databricks", "run_id": "123", "details": { "job": 7 } },
+      "tracking": { "cloned_run_id": "run-0", "input_id": "input-1" }
+    },
+    {
+      "status_v2": "paused",
+      "created_at": "2026-10-07T14:19:02Z",
+      "duration": 0.5,
+      "input_size": 0,
+      "output_size": 0,
+      "error": "",
+      "application_id": "routing",
+      "application_instance_id": "",
+      "application_version_id": "",
+      "run_type": { "type": "pipeline" },
+      "format": { "input": { "type": "csv-archive" } }
+    }
+  ],
+  "SyncedRun": [
+    { "run_id": "run-9", "synced_at": "2026-10-08T09:00:00Z", "app_id": "routing", "instance_id": "staging" },
+    { "run_id": "run-10", "synced_at": "2026-10-08T09:05:00.500000Z", "app_id": "routing-copy" }
+  ],
+  "RunInformation": [
+    {
+      "description": "Local run",
+      "id": "local-3k9x0q2a",
+      "metadata": {
+        "application_id": "routing",
+        "application_instance_id": "",
+        "application_version_id": "",
+        "created_at": "2026-10-07T14:19:02.123456Z",
+        "duration": 1234.5,
+        "error": "",
+        "execution_class": "local",
+        "execution_duration": 1200.0,
+        "format": { "input": { "type": "multi-file" }, "output": { "type": "multi-file" } },
+        "initiated_at": "2026-10-07T14:19:02.123456Z",
+        "input_size": 0.0,
+        "output_size": 0.0,
+        "queuing_disabled": true,
+        "queuing_priority": 0,
+        "run_type": { "type": "standard", "definition_id": "", "reference_id": "" },
+        "runtime": "local",
+        "status_v2": "succeeded",
+        "tracking": { "cloned_run_id": "", "input_id": "" }
+      },
+      "name": "local run local-3k9x0q2a",
+      "user_email": "",
+      "console_url": "",
+      "synced_runs": [
+        { "run_id": "run-9", "synced_at": "2026-10-08T09:00:00Z", "app_id": "routing", "instance_id": "staging" },
+        { "run_id": "run-10", "synced_at": "2026-10-08T09:05:00Z", "app_id": "routing-copy" }
+      ]
+    },
+    {
+      "description": "",
+      "id": "run-1",
+      "metadata": {
+        "application_id": "routing",
+        "application_instance_id": "production",
+        "application_version_id": "v1",
+        "created_at": "2026-10-07T14:19:02Z",
+        "duration": 10,
+        "error": "",
+        "format": { "input": {} },
+        "input_size": 10,
+        "output_size": 20,
+        "status_v2": "queued"
+      },
+      "name": "",
+      "user_email": "user@example.com"
+    }
+  ],
+  "ErrorLog": [{ "error": "exit status 1", "stdout": "", "stderr": "panic" }, {}],
+  "RunResult": [
+    {
+      "id": "run-1",
+      "user_email": "user@example.com",
+      "name": "Monday",
+      "description": "",
+      "console_url": "https://console.example.com/runs/run-1",
+      "metadata": {
+        "status_v2": "succeeded",
+        "created_at": "2026-10-07T14:19:02Z",
+        "duration": 5021,
+        "input_size": 1024,
+        "output_size": 2048,
+        "error": "",
+        "application_id": "routing",
+        "application_instance_id": "production",
+        "application_version_id": "v1",
+        "format": { "input": { "type": "json" }, "output": { "type": "json" } }
+      },
+      "output": { "solutions": [{ "routes": [] }], "metrics": { "cost": 12.5 }, "note": null },
+      "error_log": { "error": "", "stdout": "", "stderr": "solving" },
+      "ensemble": { "best_run_id": "run-2" }
+    },
+    {
+      "id": "run-1",
+      "user_email": "",
+      "name": "",
+      "description": "",
+      "metadata": {
+        "status_v2": "failed",
+        "created_at": "2026-10-07T14:19:02Z",
+        "duration": 12,
+        "input_size": 1,
+        "output_size": 0,
+        "error": "exit status 1",
+        "application_id": "routing",
+        "application_instance_id": "production",
+        "application_version_id": "v1",
+        "format": { "input": { "type": "json" } }
+      },
+      "error_log": { "error": "exit status 1", "stdout": "", "stderr": "panic" }
+    }
+  ],
+  "RunLog": [{ "log": "solving\ndone\n" }],
+  "TimestampedRunLog": [
+    { "timestamp": "2026-10-07T14:19:02.500000Z", "log": "solving" },
+    { "timestamp": "2026-10-07T14:19:02+02:00", "log": "done" }
+  ],
+  "ComparisonValues": [{ "has_differences": true, "values": { "run-1": "a", "run-2": "b" } }, {}],
+  "RunComparison": [
+    {
+      "run_ids": ["run-1", "run-2"],
+      "information": { "name": { "has_differences": true, "values": { "run-1": "a", "run-2": "b" } } },
+      "metadata": { "execution_class": { "values": { "run-1": "small", "run-2": "small" } } },
+      "metrics": { "cost": { "has_differences": true, "values": { "run-1": 1, "run-2": 2 } } },
+      "options": { "duration": { "values": { "run-1": "30s", "run-2": "30s" } } }
+    },
+    { "run_ids": [], "information": {}, "metadata": {} }
+  ],
+  "RunCreated": [{ "run_id": "run-1" }, { "run_id": "local-1", "workspace_registered": true }, { "run_id": "run-2", "workspace_registered": false }],
+  "RunSyncResult": [
+    {
+      "run_id": "local-1",
+      "outcome": "synced",
+      "synced_run": { "run_id": "run-9", "synced_at": "2026-10-08T09:00:00Z", "app_id": "routing" }
+    },
+    {
+      "run_id": "local-2",
+      "outcome": "already_synced",
+      "synced_run": { "run_id": "run-9", "synced_at": "2026-10-08T09:00:00Z", "app_id": "routing", "instance_id": "staging" }
+    },
+    { "run_id": "local-3", "outcome": "skipped", "reason": "it is running" }
+  ],
+  "WorkspaceSynced": [
+    {
+      "runs": [
+        {
+          "run_id": "local-1",
+          "outcome": "synced",
+          "synced_run": { "run_id": "run-9", "synced_at": "2026-10-08T09:00:00Z", "app_id": "routing" }
+        },
+        { "run_id": "local-3", "outcome": "skipped", "reason": "it is running" }
+      ]
+    },
+    { "runs": [], "workspace_registered": true }
+  ]
+}
