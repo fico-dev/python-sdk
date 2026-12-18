@@ -844,7 +844,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Reference slice: workspaces and builds** (Wave 3): To do.
 
-* **Shared run types and polling** (Wave 3): ✅ Done. As built:
+* **Shared run types and polling** (Wave 3): ✅ Done ([#17](https://github.com/fico-dev/python-sdk/pull/17)). As built:
     - **Models:** every type of the Rust SDK's `decision/types/{run,polling,experiment}.rs`, in `_types/{run,polling,experiment}.py`. `#[non_exhaustive]` structs are frozen; the others (`Format`, `FormatInput`, `FormatOutput`, `RunTypeConfiguration`, `RunQueuing`, `RunConfiguration`, `ExternalRunResult`, `TrackedRun`, `PollingOptions`) are mutable, with the Rust defaults. Unsigned Rust integers are `Annotated[int, Field(ge=0)]`.
     - **Unknown values:** each enum with `UNKNOWN` maps a value it doesn't know to it in `_missing_` (§5.4), so later enums copy the four lines.
     - **`is_terminal()`** is a method on `RunStatus` and `ExperimentStatus`. `run_status_is_terminal` in `src/modules.rs` now takes a string and reads one that `RunStatus` doesn't read as `Unknown`, since Rust's `Unknown` is `skip_deserializing` and `RunStatus.UNKNOWN.is_terminal()` failed.
