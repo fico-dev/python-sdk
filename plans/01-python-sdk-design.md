@@ -849,7 +849,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Cache and uv** (Wave 3): To do.
 
-* **HTTP client** (Wave 3): ✅ Done. As built:
+* **HTTP client** (Wave 3): ✅ Done ([#16](https://github.com/fico-dev/python-sdk/pull/16)). As built:
     - **Python:** `Client`, `Response`, `RetryPolicy` and `Method` are in `http.py`, and `fico_sdk` re-exports them. `Client` wraps `_core.Client`, `RetryPolicy` `_core.RetryPolicy` and `Response` `_core.Response`, three frozen `#[pyclass]`es around the Rust types; `Method` is a `StrEnum` whose values are Rust's `Display` names (`GET`).
     - **Bindings:** `src/http.rs` has `Client(…)` and `with_bearer_token`, `RetryPolicy(…)` and `none()`, `Response`'s accessors, `client_request` and `client_paginate`. Each calls the builder method of every argument that is set, in the order of the arguments, and leaves the Rust default for the others, so Python holds no default of its own. Times are `float` seconds, read with `Duration::try_from_secs_f64`, so a negative or non-finite one is a `ValueError`. `query` and `json` cross as JSON bytes (D4), `body` as `bytes`, and headers as `(name, value)` pairs.
     - **`Response`:** `header(name)` instead of the `headers` of §5.8, since Rust's `Response` exposes only `header`. `status`, `url` and `bytes` are read once, as attributes; `text()` and `json()` call Rust, so a body that isn't UTF-8 or JSON is a `DecodeError`, and an empty one reads as `None`. Its `repr` shows the status only: a URL's query can hold a presigned URL's credentials.
