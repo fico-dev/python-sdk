@@ -1044,6 +1044,10 @@ class Client:
         asks for the next page by sending the page's `next_page_token` back
         as `pagetoken`, until a page has no token.
 
+        The Rust SDK reads each page as free JSON, so an integer beyond the
+        64-bit range comes back as a `float`, and the keys of an object come
+        back sorted. Use `request` for a body that must be kept as it is.
+
         Parameters
         ----------
         path : str

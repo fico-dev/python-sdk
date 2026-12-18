@@ -124,6 +124,21 @@ def test_a_json_body_is_sent_as_json(server: MockServer) -> None:
     assert request.json() == {"name": "routing", "ratio": 0.1, "tags": ["a"]}
 
 
+def test_a_json_body_is_sent_as_it_is(server: MockServer) -> None:
+    server.respond(Answer.json({}))
+    client(server).post(path="/v1/things", json={"zeta": 1, "alpha": 2, "big": 10**25})
+    assert server.requests[0].body == b'{"zeta":1,"alpha":2,"big":10000000000000000000000000}'
+
+
+def test_a_json_response_keeps_its_order_and_integers(server: MockServer) -> None:
+    body = b'{"n": 12345678901234567890123, "f": 1.1, "i": -9223372036854775809, "a": 1}'
+    server.respond(Answer(body=body))
+    parsed = client(server).get(path="/v1/things").json()
+    assert list(parsed) == ["n", "f", "i", "a"]
+    assert parsed["n"] == 12345678901234567890123
+    assert parsed["i"] == -9223372036854775809
+
+
 def test_a_model_is_sent_with_its_wire_names(server: MockServer) -> None:
     class Thing(FicoModel):
         workspace_id: Annotated[str, Field(alias="application_id")]

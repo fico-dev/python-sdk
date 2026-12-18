@@ -13,6 +13,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 use crate::convert::{self, Json};
 use crate::{add_functions, errors, runtime};
@@ -164,10 +165,11 @@ impl PyResponse {
         self.0.text().map_err(|error| errors::to_py(py, error))
     }
 
-    /// `Response::json`, as free JSON, which crosses as JSON bytes.
-    fn json<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        let value: Value = self.0.json().map_err(|error| errors::to_py(py, error))?;
-        convert::json(py, &value)
+    /// `Response::json`, as the body's own JSON text: a `RawValue` keeps the
+    /// order of the keys and the integers that a `Value` would not.
+    fn json<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
+        let raw: Box<RawValue> = self.0.json().map_err(|error| errors::to_py(py, error))?;
+        Ok(PyBytes::new(py, raw.get().as_bytes()))
     }
 }
 
@@ -214,7 +216,8 @@ impl Options {
 
 /// `Client::request(method, path)`, with `query`, `json` and `body`, then
 /// the other options, and `send`. `query` and `json` are JSON bytes, and
-/// `headers` are `(name, value)` pairs.
+/// `headers` are `(name, value)` pairs. `json` is sent as it is, a
+/// `RawValue`, so the order of its keys and its integers are kept.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn client_request(
@@ -223,7 +226,7 @@ fn client_request(
     method: &str,
     path: &str,
     query: Option<Json<Value>>,
-    json: Option<Json<Value>>,
+    json: Option<Json<Box<RawValue>>>,
     body: Option<&Bound<'_, PyBytes>>,
     headers: Vec<(String, Option<String>)>,
     bearer_token: Option<String>,
