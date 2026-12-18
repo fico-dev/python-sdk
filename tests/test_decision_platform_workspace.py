@@ -88,6 +88,14 @@ def test_create_workspace_needs_an_id_for_exist_ok(server: MockServer) -> None:
     assert server.requests == []
 
 
+@pytest.mark.parametrize("field", ["default_environment_id", "default_experiment_environment"])
+def test_create_workspace_rejects_the_reserved_default_environment(server: MockServer, field: str) -> None:
+    kwargs: dict[str, Any] = {field: "default"}
+    with pytest.raises(InvalidError):
+        platform(server).create_workspace(workspace_id="routing", **kwargs)
+    assert server.requests == []
+
+
 def test_get_workspace(server: MockServer) -> None:
     server.respond(Response.json({**WORKSPACE, "dev_uri": ""}))
     workspace = platform(server).get_workspace(workspace_id="routing")
@@ -201,9 +209,11 @@ def test_update_workspace_needs_a_change(server: MockServer) -> None:
     assert server.requests == []
 
 
-def test_update_workspace_rejects_the_reserved_default_environment(server: MockServer) -> None:
+@pytest.mark.parametrize("field", ["default_environment_id", "default_experiment_environment"])
+def test_update_workspace_rejects_the_reserved_default_environment(server: MockServer, field: str) -> None:
+    kwargs: dict[str, Any] = {field: "default"}
     with pytest.raises(InvalidError):
-        platform(server).update_workspace(workspace_id="routing", default_environment_id="default")
+        platform(server).update_workspace(workspace_id="routing", **kwargs)
     assert server.requests == []
 
 
