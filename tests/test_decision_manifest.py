@@ -192,7 +192,8 @@ def test_init_keeps_a_manifest_without_overwrite_and_replaces_it_with_it(tmp_pat
     path = workspace(tmp_path, "files: [solve.py]\n")
     with pytest.raises(IoError) as caught:
         manifest.init(workspace_dir=tmp_path, manifest_type=ManifestType.JAVA)
-    assert caught.value.errno == errno.EEXIST
+    # `errno` is the raw OS error: on Windows, the Win32 code ERROR_FILE_EXISTS.
+    assert caught.value.errno == (80 if os.name == "nt" else errno.EEXIST)
     assert caught.value.path == path
     assert path.read_text() == "files: [solve.py]\n"
 

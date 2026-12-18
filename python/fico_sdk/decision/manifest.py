@@ -67,8 +67,9 @@ def init(
     Raises
     ------
     IoError
-        If the directory or the file can't be written. Its `errno` is `errno.EEXIST` if the directory holds a
-        `workspace.yaml` and `overwrite` is `False`.
+        If the directory or the file can't be written, e.g. if the directory holds a `workspace.yaml` and
+        `overwrite` is `False`. On POSIX, its `errno` is `errno.EEXIST` then; on Windows, `errno` is the raw
+        Win32 code (80, `ERROR_FILE_EXISTS`).
     ValueError
         If `manifest_type` or `content_format` is not a value the Rust SDK reads, such as `ContentFormat.UNKNOWN`.
 
@@ -122,7 +123,9 @@ def validate(workspace_dir: str | os.PathLike[str] | None = None) -> Manifest:
     Raises
     ------
     IoError
-        If the file can't be read, e.g. with `errno.ENOENT` if the directory holds no `workspace.yaml`.
+        If the file can't be read, e.g. if the directory holds no `workspace.yaml`. On POSIX, its `errno` is
+        `errno.ENOENT` then. On Windows, `errno` is the raw Win32 code, which differs for some errors (a missing
+        directory gives 3, `ERROR_PATH_NOT_FOUND`).
     ManifestError
         If the file is not a valid manifest. Its `reason` says why, with the line and column for YAML that can't
         be read as a manifest.
