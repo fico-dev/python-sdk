@@ -5,7 +5,8 @@ Python gives them: strings, paths, `bool`, `int` and `float` as they are, models
 binary data as a `bytearray`. Results come back as JSON `bytes`, or as `None`, `bool`, `str` and `Path`.
 """
 
-from collections.abc import Callable
+import builtins
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final, Protocol, Self, final, type_check_only
 
@@ -18,12 +19,15 @@ __all__ = [
     "Local",
     "Platform",
     "RUST_SDK_VERSION",
+    "Response",
+    "RetryPolicy",
     "UV_ENV",
     "UV_VERSION",
     "VERSION",
     "auth_sessions",
     "cache_clear",
     "cache_info",
+    "client_paginate",
     "client_request",
     "experiment_status_is_terminal",
     "integration_without_provider_config",
@@ -176,9 +180,75 @@ RUST_SDK_VERSION: Final[str]
 class Client:
     """A `fico_sdk::Client`."""
 
-    def __new__(cls, base_url: str, bearer_token: str | None) -> Self: ...
+    def __new__(
+        cls,
+        base_url: str,
+        bearer_token: str | None,
+        user_agent: str | None,
+        headers: Sequence[tuple[str, str]],
+        timeout: float | None,
+        connect_timeout: float | None,
+        read_timeout: float | None,
+        retry: RetryPolicy | None,
+    ) -> Self: ...
+    def with_bearer_token(self, token: str) -> Client: ...
 
-def client_request(client: Client, method: str, path: str) -> None: ...
+@final
+class RetryPolicy:
+    """A `fico_sdk::RetryPolicy`."""
+
+    def __new__(
+        cls,
+        max_retries: int | None,
+        max_transport_retries: int | None,
+        backoff_factor: float | None,
+        jitter: float | None,
+        max_backoff: float | None,
+        statuses: Sequence[int] | None,
+        methods: Sequence[str] | None,
+    ) -> Self: ...
+    @staticmethod
+    def none() -> RetryPolicy: ...
+    def __eq__(self, value: object, /) -> bool: ...
+
+@final
+class Response:
+    """A `fico_sdk::Response`."""
+
+    def status(self) -> int: ...
+    def url(self) -> str: ...
+    def header(self, name: str) -> str | None: ...
+    def bytes(self) -> builtins.bytes: ...
+    def text(self) -> str: ...
+    def json(self) -> builtins.bytes: ...
+
+def client_request(
+    client: Client,
+    method: str,
+    path: str,
+    query: bytes | None,
+    json: bytes | None,
+    body: bytes | None,
+    headers: Sequence[tuple[str, str | None]],
+    bearer_token: str | None,
+    no_auth: bool,
+    timeout: float | None,
+    read_timeout: float | None,
+    retry: RetryPolicy | None,
+) -> Response: ...
+def client_paginate(
+    client: Client,
+    path: str,
+    query: bytes | None,
+    headers: Sequence[tuple[str, str | None]],
+    bearer_token: str | None,
+    no_auth: bool,
+    timeout: float | None,
+    read_timeout: float | None,
+    retry: RetryPolicy | None,
+    items_key: str | None,
+    max_pages: int | None,
+) -> bytes: ...
 
 # platform.rs
 
