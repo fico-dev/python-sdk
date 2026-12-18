@@ -5,7 +5,7 @@ Python gives them: strings, paths, `bool`, `int` and `float` as they are, models
 binary data as a `bytearray`. Results come back as JSON `bytes`, or as `None`, `bool`, `str` and `Path`.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final, Protocol, Self, final, type_check_only
 
@@ -18,6 +18,7 @@ __all__ = [
     "Local",
     "Platform",
     "RUST_SDK_VERSION",
+    "Tool",
     "UV_ENV",
     "UV_VERSION",
     "VERSION",
@@ -48,6 +49,7 @@ __all__ = [
     "manifest_init",
     "manifest_validate",
     "manifest_write",
+    "mcp_serve_http",
     "mcp_serve_stdio",
     "platform_build_exists",
     "platform_cancel_run",
@@ -159,6 +161,7 @@ __all__ = [
     "runtime_log",
     "runtime_write",
     "secrets_collection_without_values",
+    "tool_call",
     "tool_tools",
     "uv_install",
     "uv_path",
@@ -798,11 +801,46 @@ def platform_push_workspace(
 
 # mcp.rs
 
-def mcp_serve_stdio(profile: str | None, home: StrPath | None) -> None: ...
+def mcp_serve_stdio(
+    local: Local, profile: str | None, home: StrPath | None, mode: str, read_only: bool, admin: bool
+) -> None: ...
+def mcp_serve_http(
+    host: str,
+    port: int,
+    allowed_hosts: Sequence[str] | None,
+    allowed_origins: Sequence[str] | None,
+    profile: str | None,
+    home: StrPath | None,
+    mode: str,
+    read_only: bool,
+    admin: bool,
+) -> None: ...
 
 # tool.rs
 
-def tool_tools() -> None: ...
+@final
+class Tool:
+    """A `fico_sdk::tool::Tool`, one row of the catalog."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def title(self) -> str | None: ...
+    @property
+    def description(self) -> str: ...
+    @property
+    def input_schema(self) -> bytes: ...
+    @property
+    def is_local_only(self) -> bool: ...
+    @property
+    def is_read_only(self) -> bool: ...
+    @property
+    def is_read_only_in_remote_mode(self) -> bool: ...
+    @property
+    def is_destructive(self) -> bool: ...
+
+def tool_tools() -> list[Tool]: ...
+def tool_call(tool: Tool, arguments: bytes | None, platform: Platform | None, local: Local | None) -> bytes: ...
 
 # testing.rs, built with the `testing` feature only
 
@@ -813,6 +851,7 @@ class _Testing(Protocol):
     def emit(self, count: int, delay: float, callback: Callable[[int], object]) -> int: ...
     def emits_cancelled(self) -> int: ...
     def wakeups(self) -> int: ...
+    def tool_error(self, kind: str, message: str) -> None: ...
 
 _testing: _Testing
 """The bridge's test helpers (`src/testing.rs`)."""
