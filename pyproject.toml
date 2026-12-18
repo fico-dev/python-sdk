@@ -8,7 +8,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "FICO" }]
 requires-python = ">=3.11"
 dependencies = [
-    "pydantic>=2.11,<3",
+    "pydantic>=2.12,<3",
 ]
 keywords = ["fico", "sdk"]
 classifiers = [
