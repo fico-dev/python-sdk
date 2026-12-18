@@ -253,7 +253,7 @@ Rules:
 | `Platform.from_profile(profile=None, home=None, env=None)` | `Config::load`, `Config::resolve`, `Resolved::client_builder(home)`, then `Platform::new`; it sets `with_home` to the same home, and `user_agent` to `fico-sdk-python/<version> fico-sdk/<rust version>` |
 | `Local(home=None, uv=None, detached=True)` | `Local::new()` or `Local::with_home`, `with_uv`, `with_executor` (§5.7) |
 
-`from_profile` is the one root function with no Rust counterpart of the same name. It lives in `_platform/profile.py`, a mixin like the nouns', with its hand-written binding in `src/config.rs`, so its task never edits `platform.py`. It calls only Rust SDK functions, in the order the Rust SDK's own crate example uses (`src/lib.rs`), so it holds no rule (R1). Without a profile and without `FICO_API_KEY`, it raises `ConfigError`, which says to run `fico configuration create` or set `FICO_API_KEY`.
+`from_profile` is the one root function with no Rust counterpart of the same name. It lives in `_platform/profile.py`, a mixin like the nouns', with its hand-written binding in `src/config.rs`, so its task never edits `platform.py`. It calls only Rust SDK functions, in the order the Rust SDK's own crate example uses (`src/lib.rs`), so it holds no rule (R1). Without a profile and without `FICO_API_KEY`, it raises `InvalidError`, as the Rust SDK's `ProfileProvider::from_profile` does, which says to run `fico configuration create` or set `FICO_API_KEY`.
 
 ### 5.3 Callbacks
 
@@ -387,7 +387,7 @@ A local run goes on after the Python process that started it exits, as in nextmv
 | `fico_sdk.VERSION` | `env!("CARGO_PKG_VERSION")` of the bridge | This package's version, e.g. `0.1.0` |
 | `fico_sdk.RUST_SDK_VERSION` | `fico_sdk::VERSION` | The Rust SDK's version |
 | `fico_sdk.Client`, `RetryPolicy`, `Method`, `Response` | `fico_sdk::{Client, ClientBuilder, RetryPolicy, Method, Response}` | `Client.request(method, path, …)` and `get`/`post`/`put`/`patch`/`delete` return a `Response` (`status`, `url`, `headers`, `bytes`, `text()`, `json()`); `paginate(…)` returns every item. For calls the SDK doesn't model; `Paginator` and `RequestBuilder` become parameters (§6.3). |
-| `fico_sdk.config` | `fico_sdk::config` | `home_dir()`, `Config` (a model, with `load`, `save`, `set_profile`, `delete_profile`, `set_endpoint_oidc`, `endpoint_oidc`, `masked`, `resolve`), `Env.from_process()`, `Resolved`, `create_profile`, `get_profile`, `list_profiles`, `delete_profile`, `mask_api_key`, `email_domain`, and the constants |
+| `fico_sdk.config` | `fico_sdk::config` | `home_dir()`, `Config` (a model, with `path`, `load`, `save`, `set_profile`, `delete_profile`, `set_endpoint_oidc`, `endpoint_oidc`, `masked`, `resolve`), `Env.from_process()`, `Resolved`, `create_profile`, `get_profile`, `list_profiles`, `delete_profile`, `mask_api_key`, `email_domain`, and the constants |
 | `fico_sdk.auth` | `fico_sdk::auth` | `sessions`, `login` (returns a `PendingLogin`, whose `complete()` waits for the browser), `login_profiles`, `logout`, `logout_profiles`, `ensure_token`, `list_teams` (with a `Client`), `resolve_team`, `sso_provider`, `LoginOptions`, and the constants. `ProfileProvider` is what `fico_sdk.mcp` serves with, not a Python type (§6.3) |
 | `fico_sdk.cache` | `fico_sdk::cache` | `info(home=None)`, `clear(home=None)` |
 | `fico_sdk.uv` | `fico_sdk::uv` | `install(home=None)`, `path(home=None)`, `UV_VERSION`, `UV_ENV` |
@@ -492,7 +492,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 | `decision::manifest::{init, validate, write}` | `fico_sdk.decision.manifest.init(…)`, `validate(…)`, `write(workspace_dir, manifest)` | Manifest |
 | `decision::tools()`, `tool::{Tool, ToolError, Context}` | `fico_sdk.tool.tools()`, `Tool`, `Tool.call(arguments, platform=None, local=None)`, `ToolError` (§5.8) | MCP server and tool catalog |
 | `mcp::{serve_stdio, serve_http, Mode, SurfaceOptions, HttpOptions, RequestInfo}` | `fico_sdk.mcp.serve_stdio(…)`, `serve_http(…)`, `Mode` (§5.8). `RequestInfo` is not exposed: only a provider reads it, and the provider is `ProfileProvider` (§14) | MCP server and tool catalog |
-| `config::{Config, Profile, EndpointOidc, Env, Resolved, Credential, EnvOverride, ProfileSet, ProfileDeleted, NamedProfile, ProfileRemoved, UnusedSession, SessionUsed, ProfileCreated, ProfileParams, PkceParams}`, `config::{home_dir, mask_api_key, email_domain, create_profile, get_profile, list_profiles, delete_profile}`, the constants | `fico_sdk.config`, one model per type, and `create_profile` with flat parameters for `ProfileParams` (§5.4) | Config and profiles; `create_profile`'s PKCE path: Auth |
+| `config::{Config, Profile, EndpointOidc, Env, Resolved, Credential, EnvOverride, ProfileSet, ProfileDeleted, NamedProfile, ProfileRemoved, UnusedSession, SessionUsed, ProfileCreated, ProfileParams, PkceParams}`, `config::{home_dir, mask_api_key, email_domain, create_profile, get_profile, list_profiles, delete_profile}`, the constants | `fico_sdk.config`, one model per type (`Profile` is `ApiKeyProfile \| PkceProfile`), and `create_profile` with flat parameters for `ProfileParams` (§5.4). `ProfileCreated.team` is `fico_sdk.auth.Team` | Config and profiles; `create_profile`'s PKCE path: Auth |
 | `auth::{sessions, login, ensure_token, logout, list_teams, resolve_team, sso_provider, login_profiles, logout_profiles, Session, LoginOptions, PendingLogin, LoggedIn, Team, SessionLogin, SessionLogout}`, the constants | `fico_sdk.auth` (§5.8). `PendingLogin.complete()` blocks until the browser calls back. `SessionLogin` and `SessionLogout` are discriminated unions whose `Failed` variant holds the `FicoError` | Auth |
 | `cache::{info, clear, CacheInfo, CachedDependency, CacheCleared}` | `fico_sdk.cache` | Cache and uv |
 | `uv::{install, path, UvInstalled, UV_VERSION, UV_ENV}` | `fico_sdk.uv` | Cache and uv |
@@ -515,6 +515,7 @@ Each item here has its reason.
 - `Paginator::next`: `Client.paginate()` returns every item, as `collect` does.
 - `Response::into_bytes`: `Response.bytes` holds them.
 - `Local::with_executor`: `Local(detached=…)` sets it to this package's executor (§5.7).
+- `Resolved::client_builder`: `Resolved` is `#[non_exhaustive]`, so the bridge can't rebuild one from Python data; `Platform.from_profile` resolves and builds the client in one call. A later task adds a `Platform.from_resolved`-style binding (resolving again in Rust) if a user needs a client from an in-memory `Config`.
 
 ### 6.4 What workspace code reads and writes
 
@@ -843,7 +844,15 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Manifest** (Wave 3): To do.
 
-* **Config and profiles** (Wave 3): To do.
+* **Config and profiles** (Wave 3): ✅ Done ([#15](https://github.com/fico-dev/python-sdk/pull/15)). As built:
+    - **Bindings:** all hand-written, in `src/config.rs`: `Config`'s methods are `config_config_<method>` and the module's functions `config_<function>`, so the two `delete_profile`s don't clash. `Config`, `Profile`, `EndpointOidc`, `NamedProfile` and `Team` cross as their serde JSON; the results without serde (`ProfileSet`, `ProfileDeleted`, `Resolved`, `Credential`, `EnvOverride`, `ProfileRemoved`, `UnusedSession`, `SessionUsed`, `ProfileCreated`) are written as JSON in the shape of their Python models, and an `Env` crosses as its three strings. The constants are in `_core` with their Rust names.
+    - **`Config`** is a mutable model. `set_profile`, `delete_profile` and `set_endpoint_oidc` send it to Rust, which returns the changed one, and update it in place, as `&mut self` does. `load`, `save` and `path` (added for parity, R3) take `home=None`; `resolve(profile=None, env=None)` reads `Env.from_process()` when `env` is `None`.
+    - **Variants:** `Profile` is `Annotated[ApiKeyProfile | PkceProfile, Field(discriminator="auth_type")]`, the wire format of `config.yaml`. `Credential` and `EnvOverride` have no wire format, so each is one frozen model whose `kind` (`CredentialKind`, `EnvOverrideKind`, with `UNKNOWN`) says which variant it is, as `ProfileProblem` does. `NamedProfile` has `name`, `profile` and `default`, as in Rust, and reads and writes the flattened JSON of the Rust SDK through a `before` validator and a `wrap` serializer. `UnusedSession` holds the Rust `Result<bool>` as `deleted` and `error`, the `FicoError`, which `to_dict()` writes as its text.
+    - **Secrets:** API keys are `SecretStr` with a `PlainSerializer` that writes the real value (`_Secret` in `config.py`), so `repr()` hides them and `to_dict()`, `to_json()` and the bridge write them, as §5.4 says. The Secrets task can copy it.
+    - **`create_profile`** binds the API-key path only, so `api_key` is required. The Auth task makes it optional, adds the PKCE parameters and `on_login`, and the `ProfileParams::Pkce` path of `config_create_profile` (its `TODO(auth)`).
+    - **`from_profile`** is one binding, `platform_from_profile`: `Resolved` is `#[non_exhaustive]`, so the bridge can't rebuild it from Python data. It loads, resolves, builds the client from `client_builder(home)` with the user agent `fico-sdk-python/<version> fico-sdk/<Rust SDK version>`, and returns `Platform::new(client).with_home(home)`. It doesn't report the environment's overrides (R7); `Config.resolve` returns them.
+    - **`fico_sdk.auth`** starts with `Team`, which `ProfileCreated.team` needs, and a `TODO(auth)` for the rest of the module.
+    - **Tests:** `tests/test_config.py` runs in the `home` fixture's FICO home, with `FICO_PROFILE`, `FICO_ENDPOINT` and `FICO_API_KEY` cleared for every test. The `from_profile` tests call `_core.platform_list_workspaces`, since the Python method is the Reference slice's. There are no drift samples for these types: they have no `JsonSchema`, and the tests send them through real calls both ways.
 
 * **Cache and uv** (Wave 3): To do.
 
