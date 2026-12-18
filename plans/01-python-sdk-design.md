@@ -10,7 +10,7 @@
 `fico-sdk` is the official FICO Python SDK: a thin Python layer over the Rust SDK, built with PyO3 and maturin into two wheels per platform: one for every CPython from 3.11, and one for the free-threaded builds from 3.15.
 
 - **The Rust SDK holds the product.** Every API call, validation, default and data transformation is a Rust SDK function. The Python SDK converts values, names parameters, documents everything, and passes callbacks. It holds no rule of its own (R1).
-- **Everything public in Rust reaches Python.** Every public function, method, type and constant of `fico-sdk` has a Python counterpart, or a recorded reason why not, and a test enforces it (§7).
+- **Everything public in Rust reaches Python.** Every public function, method, type and constant of `fico-sdk` has a Python counterpart, or a recorded reason why not (§6.3), and the PR that moves the pin adds the items a new release brings (§9.1, rule 5).
 - **The shape is the Rust SDK's.** `Platform` and `Local` are the only types with behavior. Their methods are flat, named `<verb>_<noun>` as in Rust (`platform.get_run(...)`), and return plain data: Pydantic models (§5.3, §5.4).
 - **One binding per Rust function** (D3), most of them a one-line declaration in a small bridge that the scaffold writes (§5.2). A changed Rust signature stops the build. Data crosses the bridge as JSON bytes, which Pydantic parses in its Rust core (D4).
 - **Sync, and safe to call from threads.** Every method blocks until the Rust call ends, with the interpreter released, so threads and `asyncio.to_thread` run calls in parallel. There is no async API (D8). Ctrl-C cancels the Rust call.
@@ -25,7 +25,7 @@
 - The `decision` capability: `Platform` (104 methods), `Local` (18), `manifest`, and the runtime helpers.
 - The root modules: `config`, `auth`, `cache`, `uv`, `mcp` (the server), `tool` (the operation catalog as callable tools), the HTTP `Client`, the errors and the version.
 - The detached local executor.
-- Tests against an in-house mock server, the drift and parity tests (§7), and a live suite against the platform.
+- Tests against an in-house mock server, the drift tests (§7), and a live suite against the platform.
 - The repo, its checks and CI, the wheels for the CLI's seven targets, PyPI, and the API reference for the docs site.
 
 **Out of scope** (§14 has the full list):
@@ -43,7 +43,7 @@ Every task follows these rules.
 | --- | --- |
 | R1 | **Thin.** No product logic in Python or in the bridge: every API call, validation, default and transformation is the Rust SDK's. Python converts values, names parameters, documents and wires callbacks. A missing behavior is a Rust SDK change (§12), never Python code. |
 | R2 | **The Rust SDK at the pin is the source of truth** for behavior, data and errors. nextmv-py is the reference for Python idioms only. When this plan and the Rust SDK disagree, the Rust SDK wins, and the PR fixes the plan. |
-| R3 | **Parity.** Every public Rust item has a Python counterpart or a recorded reason, enforced by the parity test (§7). |
+| R3 | **Parity.** Every public Rust item has a Python counterpart or a recorded reason (§6.3). The PR that moves the pin reads the Rust SDK's changelog and adds every new item, or records why not (§9.1, rule 5): a removed or changed item already breaks the bridge's build. |
 | R4 | **Idiomatic and typed**: snake_case, Pydantic models, exceptions, `pathlib` and `datetime`. Every function and method, private ones too, has a type for every parameter and its return, `-> None` included, checked by `mypy --strict` and ruff's annotation rules (§5.10). |
 | R5 | **Documented as nextmv-py is**: numpy-style docstrings on every public module, class, enum, field, member, method, function and constant. A method or function documents every parameter, its return and every exception it can raise, and has an example unless that would be complicated. A class documents its parameters; an enum its members. Examples call with keyword arguments (D6). §5.10 has the rules, and `just lint` enforces them. |
 | R6 | **Plain parameters.** Required parameters come first, then the optional ones, each with a default (`None`, or the Rust default). No `/` or `*` markers: callers choose positional or keyword arguments (D6). |
@@ -61,7 +61,7 @@ Every task follows these rules.
 | D2 | Models | Pydantic v2 (`BaseModel`), with the API's wire names as aliases (§5.4). | Chosen by the user (2026-11-09), as in nextmv-py. Validation, JSON parsing in Rust (`model_validate_json`), and JSON Schemas that the drift test compares with the Rust types (§7). |
 | D3 | Bridge | One PyO3 binding per public Rust function, most of them one line of a `bind!` macro, all written by the scaffold. Python models and methods are hand-written, one task per noun. | Chosen by the user (2026-11-09), for speed: a direct call has no schema check, task spawn or extra JSON copy per call, unlike a bridge through the tool catalog's `Tool::call`. A changed Rust signature stops the build. Declaring the bindings through a macro, instead of writing out about 4,000 lines over 50 files, was chosen by the user too (2026-11-10): as simple as possible, the same code once expanded. The other options (a generic call through the catalog, generated models, everything generated) were weighed against Polars, Pydantic, Temporal, Bitwarden's Secrets Manager SDK and UniFFI. |
 | D4 | Data across the bridge | Scalars, strings and paths cross natively. Models, dicts and lists cross as JSON bytes: Python dumps with `model_dump_json(by_alias=True)`, Rust reads them with serde, and results come back as `serde_json::to_vec` bytes that Pydantic parses with `validate_json`. | The Rust types already serialize to the API's JSON, and Pydantic parses JSON in its Rust core, the fastest way to build its models: measured on 2026-11-10 with Pydantic 2.14, 0.8 µs for one `Run` (1.7 µs through `json.loads`), 0.7 ms for 1,000, and 15 ms for 8 MB of free JSON (`pydantic_core.from_json`; 29 ms through `json.loads`), against 50–500 ms for the request itself. Free JSON (`dict[str, Any]`, a run's output) is parsed with `pydantic_core.from_json` for the same reason. No `pythonize` crate (its 0.29 does not support PyO3 0.30). |
-| D5 | API shape | Flat, as in Rust: `platform.get_run(workspace_id=…, run_id=…)`. | Chosen by the user (2026-11-10). The Python SDK, the CLI (`run get`) and the MCP tools (`decision_platform_run_get`) line up, and the parity test can check names. Workspace handles can be added later without breaking anything. |
+| D5 | API shape | Flat, as in Rust: `platform.get_run(workspace_id=…, run_id=…)`. | Chosen by the user (2026-11-10). The Python SDK, the CLI (`run get`) and the MCP tools (`decision_platform_run_get`) line up, with the same names. Workspace handles can be added later without breaking anything. |
 | D6 | Parameters | Plain Python parameters, no `/` or `*`. Examples always use keyword arguments. Optional parameters get a default and say "optional". | Chosen by the user (2026-11-10): callers decide how to pass arguments. |
 | D7 | Python versions | 3.11 and later: an `abi3` wheel built for 3.11 (`abi3-py311`) per target, and an `abi3t` wheel built for 3.15 (`abi3t-py315`, PEP 803), which the free-threaded build loads too. | Chosen by the user (2026-11-09). Python 3.10 reached its end of life in October 2026. Each stable-ABI wheel covers every later version, so two wheels per target cover every CPython from 3.11, free-threaded ones from 3.15 included; Pydantic already ships free-threaded wheels. The free-threaded 3.13 and 3.14 builds have no stable ABI, so they would need a wheel per version, and are left out (§14). 3.11's `-P` flag lets the detached executor start without the current directory on `sys.path` (§5.7). |
 | D8 | No async API | Every method and function is a blocking call. Async code runs them with `asyncio.to_thread`, and parallel work with threads, since each call releases the interpreter (§5.6). | Chosen by the user (2026-11-10), replacing the `AsyncPlatform` and `AsyncLocal` of 2026-11-09: most users of the SDK write scripts and notebooks, as nextmv-py's (sync only), and an async API doubled the Python methods, their docs and tests, added an async form to every binding, the `pyo3-async-runtimes` crate and event-loop rules for callbacks. Adding it later breaks nothing (§14). |
@@ -95,7 +95,7 @@ python-sdk/
 ├── pyproject.toml  uv.lock      maturin build, fico-sdk metadata, dev tools (§8)
 ├── rust-toolchain.toml  deny.toml  justfile  .python-version
 ├── .pre-commit-config.yaml  README.md  CONTRIBUTING.md  CHANGELOG.md  LICENSE
-├── .github/workflows/           ci.yml (§8.2)  integration.yml (§7.4)  release.yml (§11.1)
+├── .github/workflows/           ci.yml (§8.2)  integration.yml (§7.3)  release.yml (§11.1)
 ├── scripts/                     setup.sh  clean.sh
 ├── src/                         the bridge (§5.2): about ten files, written by the scaffold
 │   ├── lib.rs                   the #[pymodule] _core, and the bind! macro
@@ -106,13 +106,15 @@ python-sdk/
 │   ├── platform.rs              one bind! line per Platform method
 │   ├── local.rs                 one bind! line per Local method
 │   ├── modules.rs               manifest, cache, uv and runtime functions
-│   └── config.rs  auth.rs  mcp.rs  tool.rs  http.rs  logs.rs  push.rs   hand-written bindings (§5.2)
+│   ├── config.rs  auth.rs  mcp.rs  tool.rs  http.rs  logs.rs  push.rs   hand-written bindings (§5.2)
+│   └── testing.rs               _core._testing, the tests' helpers, with the testing feature only (§7.2)
 ├── python/fico_sdk/
 │   ├── __init__.py              VERSION, Client, the errors; the module map in its docstring
 │   ├── _core.pyi                the bridge's type stubs, checked by stubtest (§8)
 │   ├── py.typed
 │   ├── errors.py  http.py  config.py  auth.py  cache.py  uv.py  mcp.py  tool.py
 │   ├── _models.py               FicoModel, the base of every model (§5.4)
+│   ├── _convert.py              _json and _parse: data to and from the bridge's JSON bytes (D4)
 │   └── decision/
 │       ├── __init__.py          re-exports the roots, every model and enum
 │       ├── _platform/           <noun>.py: one mixin per noun, combined into Platform;
@@ -123,7 +125,7 @@ python-sdk/
 │       ├── manifest.py  runtime.py
 │       └── _executor.py         the detached executor's entry point (§5.7)
 └── tests/                       mock_server/  support/  test_<module>.py  test_decision_<root>_<noun>.py
-                                 drift/ (§7.2)  integration/ (§7.4)
+                                 drift/ (§7.1)  integration/ (§7.3)
 ```
 
 **Python files mirror Rust files (R9).** The Rust file `decision/platform/run.rs` of the Rust SDK has its Python methods in `python/fico_sdk/decision/_platform/run.py` and its tests in `tests/test_decision_platform_run.py`, and the Rust file `decision/types/run.rs` its models in `python/fico_sdk/decision/_types/run.py`. So every noun's task owns its own Python files, and parallel tasks never edit the same one. The bridge does not mirror Rust: it is small, and the scaffold writes it (§5.2).
@@ -233,9 +235,9 @@ Rules:
 
 - **Parameters.** A params struct's fields become the method's parameters, in the struct's order, with path IDs first, as in Rust. A required Rust field is a required parameter; an `Option` is `X | None = None`; a field with a Rust default (`bool` false, an empty map) has that default (D6).
 - **Returns.** A model, a list of them or free JSON is parsed by a cached `pydantic.TypeAdapter` (`_parse`), in Pydantic's Rust core (D4); `()`, `bool`, strings and paths cross natively, as `None`, `bool`, `str` and `Path`. `Option<T>` is `T | None`, and `Vec<T>` is `list[T]`.
-- **The runtime.** One multi-threaded tokio runtime per process, started on first use, holds every call (R10). A process that forks starts a new one in the child (`os.register_at_fork`).
+- **The runtime.** One multi-threaded tokio runtime per process, started on first use, holds every call (R10). It records the process it started in, so the first call in a forked child starts a new one, and leaves the copy alone, which has no threads. On macOS, a child forked from a process that used libdispatch, as Rust's threads do, can't use it, so Python starts processes with `spawn` there.
 - **Sync calls** detach from the interpreter (`py.detach`) for the whole call, so other Python threads run, and the free-threaded build never waits on it. The future runs on the runtime; the calling thread only waits for its result. A call made on Python's main thread also wakes every 50 ms to run `py.check_signals()`, since Python handles signals only there: a Ctrl-C raises `KeyboardInterrupt` and drops the future, which cancels the Rust call (push's commands are killed with their process group, a poll stops). A call made on another thread wakes only when its result is ready, as Python can't interrupt it anyway. The bridge installs no signal handler of its own.
-- **Panics.** A Rust panic in a call is caught at the bridge (`catch_unwind` around each call and callback) and raised as `FicoError` ("internal error in the FICO SDK", with the panic message), never as PyO3's `PanicException`, which derives from `BaseException` and escapes `except Exception`. The Rust SDK's own MCP tools do the same.
+- **Panics.** A Rust panic in a call is caught at the bridge (`catch_unwind` around each sync call, and the task's `JoinError` for each call on the runtime) and raised as `FicoError` ("internal error in the FICO SDK", with the panic message), never as PyO3's `PanicException`, which derives from `BaseException` and escapes `except Exception`. The Rust SDK's own MCP tools do the same. The module replaces the default panic hook with a silent one, since its report on stderr would break R7; each extension module links its own standard library, so the hook covers the bridge only.
 - **Dependencies of the bridge:** `fico-sdk` (pinned version), `pyo3` 0.30, `tokio` (`rt-multi-thread`), `serde` and `serde_json`. Nothing else: no `pythonize` (D4), no `paste`, no `pyo3-async-runtimes` (D8). PyO3's ABI features are set per wheel (§11.1): `abi3-py311`, or `abi3t-py315` for the free-threaded wheel. Its deprecated `extension-module` feature is not used: maturin sets the build mode itself (`PYO3_BUILD_EXTENSION_MODULE`).
 - **Free-threading.** The module declares `#[pymodule(gil_used = false)]`, PyO3's default since 0.28: the bridge holds no Python object across calls, and its few statics (the runtime, the cached adapters) are `OnceLock`s or `PyOnceLock`s.
 - **The roots.** `Platform` holds a `_core.Platform` (a frozen `#[pyclass]` around `fico_sdk::decision::platform::Platform`, which is `Clone` and cheap: `Client` is `Arc`-backed). So does `Local`. They are safe to share between threads.
@@ -426,23 +428,23 @@ Every public item is documented as nextmv-py documents its own (R5): numpy-style
 5. **Examples:** a short, runnable example with keyword arguments, in doctest form (`>>>`), unless that would take more than a few lines of setup, as for SSO or push; then the section is left out, and the class's docstring or the reference docs show it.
 6. **See Also**, optional, for the closest related method (`get_run` → `follow_run_logs`).
 
-**Classes** have a summary, a description, "You can import `X` directly from `fico_sdk.decision`" with the import line as nextmv-py shows it, a **Parameters** section with every constructor parameter (for a model, every field, in the field's order, with its alias in the text), and an example when it can be built simply. **Every field** of a model also has its own docstring right under it, the Rust field's rustdoc, as nextmv-py has, so IDEs show it on hover.
+**Classes** have a summary, a description, "You can import `X` directly from `fico_sdk.decision`" with the import line as nextmv-py shows it, a **Parameters** section with every constructor parameter, and an example when it can be built simply. A model documents every field in an **Attributes** section instead, in the field's order, with its alias in the text: a Pydantic model has no `__init__` of its own, so numpydoc reports its Parameters as unknown (`PR02`). **Every field** of a model also has its own docstring right under it, the Rust field's rustdoc, as nextmv-py has, so IDEs show it on hover.
 
 **Enums** have a summary, an **Attributes** section with every member and its value's meaning, and a docstring under each member, as nextmv-py's `StatusV2`. `UNKNOWN` says it stands for a value this SDK version doesn't know.
 
-**Modules** have a summary and lists of their **Classes** and **Functions**, as nextmv-py's modules have. `fico_sdk/__init__.py`'s docstring maps the package, as the Rust crate's root does.
+**Modules** have a summary and a bulleted list of their classes and functions, as nextmv-py's modules have; numpydoc rejects **Classes** and **Functions** sections (`GL06`). `fico_sdk/__init__.py`'s docstring maps the package, as the Rust crate's root does.
 
 **Types (R4).** Every function and method has a type for each parameter and its return, `-> None` included, also private ones and tests, and `_core.pyi` types every binding. `mypy --strict` checks them, and `stubtest` checks the stubs against the built module (§8.2). `Any` appears only where the Rust SDK has free-form JSON (`serde_json::Value`).
 
 **Enforced by `just lint`** (§8.2), on every push and in CI:
 
 - `ruff check` with the `D` (pydocstyle, `convention = "numpy"`) and `ANN` (annotations) rules: every public item has a docstring, and every parameter and return has a type.
-- `numpydoc lint`, with `numpydoc`'s validation, over the public API: every parameter is documented and no other, in order; the summary is imperative and ends with a period; Returns and Raises are there; the types in the docstring match the signature's. It skips only the checks numpydoc marks optional that this plan leaves to judgment (`EX01`, examples; `SA01`, see also; `ES01`, an extended summary) and an enum's inherited `*values`. A stub skips the checks its one-line docstring fails until its task finishes it (§10).
-- `pytest --doctest-modules`, which runs every example that needs no platform; the others are marked `+SKIP` (§7.3).
+- `numpydoc lint`, with `numpydoc`'s validation, over the public API (its `exclude` setting skips private names and special methods, such as `__init__`, whose parameters the class documents): every parameter is documented and no other, in order; the summary is imperative and ends with a period; Returns and Raises are there; the types in the docstring match the signature's. It skips only the checks numpydoc marks optional that this plan leaves to judgment (`EX01`, examples; `SA01`, see also; `ES01`, an extended summary) and an enum's inherited `*values`. A stub skips the checks its one-line docstring fails until its task finishes it (§10).
+- `pytest --doctest-modules`, which runs every example that needs no platform; the others are marked `+SKIP` (§7.2).
 
 ## 6. The Rust surface, mapped
 
-This section lists every public item of `fico-sdk` at the pin (0.0.2) and its Python counterpart. The parity test (§7.1) reads the Rust SDK's public API and fails on an item that is not here, or that is marked mapped but has no counterpart.
+This section lists every public item of `fico-sdk` at the pin (0.0.2) and its Python counterpart. The PR that moves the pin adds the items a new release brings (§9.1, rule 5).
 
 ### 6.1 `Platform` (104 methods) and `Local` (18 methods)
 
@@ -504,7 +506,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 
 ### 6.3 Not exposed
 
-Each item here has its reason; the parity test reads this list.
+Each item here has its reason.
 
 - `TokenSource`, and `ClientBuilder::token_source`: a Python token source would call Python from the transport on each request; `Platform.from_profile` already gives a token source that refreshes PKCE tokens. A later task adds it if a user needs it.
 - `RequestInfo`, `ProfileProvider` (`new`, `from_profile`, `with_local`, `context`): they serve an MCP provider. `fico_sdk.mcp.serve_stdio` and `serve_http` build one from a profile, as `fico mcp serve` does, so Python never handles it.
@@ -526,33 +528,25 @@ This is the contract between the Rust SDK's local executor and a workspace's cod
 
 ## 7. Testing
 
-Tests are behavior tests of the Python API, in `tests/`, with pytest. No test reaches the platform except the live suite (§7.4), and none writes outside a temporary `FICO_HOME`.
+Tests are behavior tests of the Python API, in `tests/`, with pytest. No test reaches the platform except the live suite (§7.3), and none writes outside a temporary `FICO_HOME`.
 
-### 7.1 Parity: everything public in Rust is in Python
-
-`tests/drift/test_parity.py` fails when the Python SDK misses a Rust item (R3):
-
-1. `just public-api` lists the Rust SDK's public items at the pin with `cargo public-api` (a nightly toolchain builds the rustdoc JSON it reads; `scripts/setup.sh` installs it), into `tests/drift/rust_public_api.txt`, which is checked in. CI regenerates it and fails when it differs, so a pin bump updates it in its own PR.
-2. `tests/drift/rust_surface.toml` maps every item of that list to its Python counterpart, or to a reason from §6.3, in the order of §6. The test fails on an item with no entry, an entry with no item, and a Python name that doesn't import or isn't callable.
-3. For each `Platform` and `Local` method, it checks that the Python method exists on its root, with the Rust parameters' names.
-
-### 7.2 Drift: the models match the Rust types
+### 7.1 Drift: the models match the Rust types
 
 The Rust signatures are checked when the bridge compiles; the models are not, so two tests compare them with the Rust SDK:
 
-- **Schemas.** The bridge's `testing` feature, which `just test` builds and the wheels leave out, adds `_core._testing.schema(type_name)`: the JSON Schema of a Rust type that derives `JsonSchema`, made with `schemars` (already in the tree through `fico-sdk`), as the Rust SDK makes its tool schemas. `tests/drift/test_models.py` compares each with its model's `model_json_schema(by_alias=True, mode="validation")`: the same properties, the same required ones, the same enum values (with `UNKNOWN`, which Rust leaves out), and compatible types. Types without `JsonSchema` (most root-module types) are compared by field names, from the rustdoc JSON of §7.1.
+- **Schemas.** The bridge's `testing` feature (§7.2), which `just test` builds and the wheels leave out, gets `_core._testing.schema(type_name)`: the JSON Schema of a Rust type that derives `JsonSchema`, made with `schemars` (already in the tree through `fico-sdk`), as the Rust SDK makes its tool schemas. `tests/drift/test_models.py` compares each with its model's `model_json_schema(by_alias=True, mode="validation")`: the same properties, the same required ones, the same enum values (with `UNKNOWN`, which Rust leaves out), and compatible types. Types without `JsonSchema` (most root-module types) are checked by the round trip only.
 - **Round trip.** For every model, `tests/drift/test_round_trip.py` sends a sample JSON through the Rust type and back (`_core._testing.round_trip(type_name, json)`, behind the same feature), then through the model and back, and checks both give the same JSON. The samples are the Rust SDK's own test fixtures where they exist, else the scaffold's.
 
-### 7.3 Behavior: each method against a mock server
+### 7.2 Behavior: each method against a mock server
 
 - `tests/mock_server/` is an in-house HTTP server (stdlib `http.server` on a free port, in a thread), as the Rust SDK has its own: it records requests and answers with queued responses. No test dependency beyond pytest.
-- `tests/support/` builds a `Platform` on it (`platform(server)`), a temporary `FICO_HOME`, and the fake `uv` and workspaces that local runs and push need.
+- `tests/support/` builds a `Platform` on it (`platform(server)`, and `core_platform(server)` for the bridge's own root), a `Local` (`local(home)`) and a fake `uv` (`fake_uv(directory)`); `tests/conftest.py` has the `server` fixture and the `home` fixture, a temporary `FICO_HOME`. The tests import them as `mock_server` and `support` (pytest's `pythonpath`). The tasks that need workspaces add them there.
 - **Per method:** one test that calls it with every parameter set, asserts the request (method, path, query, body), and decodes a realistic response, so a parameter that doesn't reach Rust fails. The Rust SDK's own tests already cover the rules (R1), so these tests check the wiring, not the behavior.
-- **Cross-cutting tests** (the scaffold's `tests/test_bridge.py`): errors map to their classes with their attributes (§5.5); a Rust panic is a `FicoError`, not a `BaseException`; Ctrl-C cancels a blocked call (`SIGINT` to the test process during a `get_run` with `polling`), and a call on another thread is never woken by a timer; a call through `asyncio.to_thread` doesn't block the event loop; callbacks run on the calling thread, in order, may call the SDK, and a callback's exception cancels the call; calls from many threads at once work, on the regular and the free-threaded build; nothing is printed to stdout or stderr (R7); `repr()` hides secrets.
+- **Cross-cutting tests** (the scaffold's `tests/test_bridge.py`, which calls the bindings of `_core` directly): arguments and results convert both ways (D4); errors map to their classes with their attributes and causes (§5.5), each through a real call, since the Rust `Error` variants can't be built outside the Rust SDK; a Rust panic is a `FicoError`, not a `BaseException`; Ctrl-C cancels a blocked call (`SIGINT` to the test process during a call that polls), and a call on another thread is never woken by a timer; a call through `asyncio.to_thread` doesn't block the event loop; callbacks run on the calling thread, in order, may call the SDK, and a callback's exception cancels the call; calls from many threads at once work, on the regular and the free-threaded build; a forked child starts its own runtime (Linux only: on macOS, a child forked from a process that used libdispatch, as Rust's threads do, can't use it); nothing is printed to stdout or stderr (R7); `repr()` and error messages never show the bearer token. The panic, callback and wait paths have no real call yet, so the bridge's `testing` feature adds `_core._testing` (`panic`, `emit`, `sleep`, `wakeups`, `emits_cancelled`), which `just develop` builds and the wheels leave out.
 - **Local runs** run a shell-script `binary` workspace and a Python workspace with the fake `uv`, end to end, attached and detached, on Linux and macOS.
 - **Docstrings:** `pytest --doctest-modules` runs the examples that need no platform, such as building a model; the ones that need the platform or a workspace are marked `# doctest: +SKIP`. Their checks are §5.10's.
 
-### 7.4 Live suite
+### 7.3 Live suite
 
 A full feature run-through of the platform, live against the API, as nextmv-py runs `tests/integration/cloud/test_integration_cloud.py` and the Rust SDK runs its port of it (`tests/decision_platform_integration/`). It runs the built wheel, not the source tree, with `FICO_API_KEY` (and `FICO_ENDPOINT`, by default the Rust suite's), on a JSON and a multi-file workspace at the same time, each with its own workspace and FICO home, from the Rust suite's fixtures (`python-hello-world` and `python-ortools-multiknapsack-multiexcel`, copied).
 
@@ -595,7 +589,7 @@ just verify       # every check of §8.2
 just hooks        # every pre-push hook, by hand
 ```
 
-It needs rustup (`rust-toolchain.toml` pins the Rust SDK's toolchain), `just`, `cargo-deny`, `uv`, `git` and a C compiler (the Rust SDK's TLS stack builds `aws-lc-sys`). `uv` installs Python (`.python-version`: 3.11, the oldest supported, so the checks catch newer syntax) and the dev tools, pinned in `pyproject.toml`'s `dev` group and `uv.lock`: `maturin`, `pytest`, `ruff`, `mypy`, `numpydoc`, `pre-commit` and `zizmor`. `scripts/setup.sh` also installs `cargo-public-api` and the nightly toolchain whose rustdoc JSON it reads (§7.1). `Cargo.lock` and `uv.lock` are committed.
+It needs rustup (`rust-toolchain.toml` pins the Rust SDK's toolchain), `just`, `cargo-deny`, `uv`, `git` and a C compiler (the Rust SDK's TLS stack builds `aws-lc-sys`). `uv` installs Python (`.python-version`: 3.11, the oldest supported, so the checks catch newer syntax) and the dev tools, pinned in `pyproject.toml`'s `dev` group and `uv.lock`: `maturin`, `pytest`, `ruff`, `mypy`, `numpydoc`, `pre-commit` and `zizmor`. `Cargo.lock` and `uv.lock` are committed.
 
 `pyproject.toml` holds the package metadata (`fico-sdk`, Apache-2.0, `requires-python = ">=3.11"`, one runtime dependency: `pydantic>=2.11,<3`; the version is `Cargo.toml`'s, `dynamic = ["version"]`, so `fico_sdk.VERSION` is always the wheel's), maturin's settings (`python-source = "python"`, `module-name = "fico_sdk._core"`, `features = ["abi3"]` by default, with the release passing `abi3t` for the free-threaded wheel, §11.1; no `pyo3/extension-module`, which PyO3 0.30 deprecates), and the tools' settings. uv manages `.venv` and the dev tools but never builds the project (`[tool.uv] package = false`, as in the CLI): `just develop` is `maturin develop --uv`, and `just test` and `just typecheck` run it first, so `uv run` never starts a release build of its own.
 
@@ -606,17 +600,17 @@ Each check is a `just` recipe, a pre-push hook and a CI job of the same name, as
 | Check | Recipe | Command |
 | --- | --- | --- |
 | Formatting | `just fmt-check` | `cargo fmt --check` and `ruff format --check`; `just fmt` rewrites |
-| Lint | `just lint` | `cargo clippy --all-targets --features abi3 -- -D warnings`, `ruff check` (with the `D` docstring rules, numpy convention, and the `ANN` annotation rules) and `numpydoc lint` over the public API: every item documented, every parameter, return and exception in its docstring, every parameter and return typed (§5.10) |
+| Lint | `just lint` | `cargo clippy --all-targets --features abi3,testing -- -D warnings`, `ruff check` (with the `D` docstring rules, numpy convention, and the `ANN` annotation rules) and `numpydoc lint` over the public API: every item documented, every parameter, return and exception in its docstring, every parameter and return typed (§5.10) |
 | Types | `just typecheck` | `mypy --strict python tests` (no untyped definition, no implicit `Any`), and `python -m mypy.stubtest fico_sdk._core`, which checks `_core.pyi` against the built module |
 | Build | `just build` | `maturin build --release`: the optimized wheel, as users get it |
-| Tests | `just test` | `maturin develop`, then `pytest` (§7.1–§7.3, doctests included) |
+| Tests | `just test` | `maturin develop` with the `testing` feature, then `pytest` (§7.1 and §7.2, doctests included) |
 | Dependencies | `just deny` | `cargo deny check` against `deny.toml` |
 | Workflows | `just zizmor` | `zizmor` over the workflows and the Dependabot config: unpinned actions, template injection and the like |
 
 - **Hooks.** `.pre-commit-config.yaml` has one `local` hook per check (`stages: [pre-push]`, `always_run`, `pass_filenames: false`), plus `just clean-stale` first, with the CLI's comments and its rules for small output. `scripts/setup.sh` installs them from a venv in the git dir that every worktree shares, as the CLI does.
 - **CI.** `.github/workflows/ci.yml`, "CI/CD checks", on pull requests and pushes to `main`: one job per check, named `python-sdk / <check>`, on `ubuntu-24.04`, with the CLI's pinned actions and harden-runner, `rustup toolchain install`, `just` and `uv`. The build job also runs on `macos-15` and `windows-2025`, and so does the test job, since the executor and paths differ there, on Python 3.11 and the newest release, and on the newest free-threaded release (`3.15t`) with the `abi3t` build. Dependabot (`.github/dependabot.yml`) updates the actions, `Cargo.lock` and `uv.lock` weekly, and `.github/CODEOWNERS` gives the build and CI files to `@fico-dev/dev`, as in the CLI.
 - **Docs.** The Reference docs task (Wave 5) adds `just doc`, which builds the API reference (§11.3) and fails on a warning, with its hook and its CI job.
-- **The pin.** `fico-sdk`'s version in `Cargo.toml` names a crates.io release. A task that needs a newer Rust SDK moves it and runs `cargo update -p fico-sdk` (§9.1, rule 5); `tests/drift/rust_public_api.txt` changes with it.
+- **The pin.** `fico-sdk`'s version in `Cargo.toml` names a crates.io release. A task that needs a newer Rust SDK moves it, runs `cargo update -p fico-sdk` and reads the Rust SDK's changelog for new public items (§9.1, rule 5).
 
 ## 9. Recipe: implementing a task
 
@@ -632,42 +626,46 @@ Every task follows them, without exception.
 2. **One git worktree per task:** `git worktree add ../python-sdk-<branch> -b <branch> origin/main`, removed with `git worktree remove ../python-sdk-<branch>` after the merge.
 3. **The Rust SDK at the pin is the source of truth** (R2). A Rust SDK behavior that looks wrong is reported to the Rust SDK and fixed there, never worked around in Python (R1).
 4. **Stay in your files** (R9). A task edits only the files it owns. Shared files (`Cargo.toml`, `pyproject.toml`, every file in `src/`, `_core.pyi`, `platform.py`, `local.py`, `decision/__init__.py`, `errors.py`, `tests/support/`, `tests/mock_server/`) take small additive changes only, and the scaffold writes their lines ahead of time so most tasks never touch them. Before merging, rebase onto `main` and run `just verify` again.
-5. **The pin.** A task that needs a Rust SDK change moves the `fico-sdk` pin to the first release that has it, runs `cargo update -p fico-sdk` and `just public-api`, and fixes what the new version breaks: the bridge's declarations, and the Python side of its own items. On a conflict, keep the newer version.
+5. **The pin.** A task that needs a Rust SDK change moves the `fico-sdk` pin to the first release that has it, runs `cargo update -p fico-sdk`, and fixes what the new version breaks: the bridge's declarations, and the Python side of its own items. It also reads the Rust SDK's changelog: every public item the new version adds gets a row in §6 and its Python counterpart, or a reason in §6.3. On a conflict, keep the newer version.
 6. **The checks.** The pre-push hooks run on every push, and `just verify` passes before the PR opens (§8.2). Never push with `--no-verify`.
 7. **No product logic** (R1) and **no output** (R7).
 
 ### 9.2 Steps for a noun's task
 
 1. Read the Rust files of the noun at the pin: the methods (`decision/platform/<noun>.rs` or `decision/local/<noun>.rs`), their params structs, their types (`decision/types/<noun>.rs`), their rustdoc and their tests.
-2. **Models.** Finish `_types/<noun>.py` (§5.4): every field, with its type, alias, default and docstring, taken from the Rust field's rustdoc, and each class's and enum's numpy docstring (§5.10): summary, import line, Parameters (or Attributes for an enum) with every field, and an example when one is short.
-3. **Methods.** Finish the mixin in `_<root>/<noun>.py`: every parameter of the Rust params, required ones first, optional ones with their defaults (D6), and the numpy docstring of §5.10, from the method's rustdoc: an imperative summary, every parameter, the return, every exception from the method's own `# Errors` section and the shared ones, and a short example with keyword arguments unless that would be complicated. Every parameter and the return are typed. The bindings are the scaffold's and already work (§5.2): a noun's task writes no Rust, unless its methods take a callback or a Rust type that is not data, which its description says.
-4. **Tests.** `tests/test_decision_<root>_<noun>.py` against the mock server (§7.3), and the noun's samples for the round-trip test (§7.2).
-5. **Remove the stubs** in your files: every `TODO(<branch>)`, every `# numpydoc ignore=`, every `raise NotImplementedError` and every one-line stub docstring of §10. `just verify` passes, with its docstring and type checks, and so do the parity and drift tests for your items.
+2. **Models.** Write `_types/<noun>.py` (§5.4), which the scaffold left empty but for the stubs of the types that other tasks use too: every field, with its type, alias, default and docstring, taken from the Rust field's rustdoc, and each class's and enum's numpy docstring (§5.10): summary, import line, Parameters (or Attributes for an enum) with every field, and an example when one is short.
+3. **Methods.** Write the methods in the mixin of `_<root>/<noun>.py`, which the scaffold left empty: every parameter of the Rust params, required ones first, optional ones with their defaults (D6), and the numpy docstring of §5.10, from the method's rustdoc: an imperative summary, every parameter, the return, every exception from the method's own `# Errors` section and the shared ones, and a short example with keyword arguments unless that would be complicated. Every parameter and the return are typed. The bindings are the scaffold's and already work (§5.2): a noun's task writes no Rust, unless its methods take a callback or a Rust type that is not data, which its description says.
+4. **Tests.** `tests/test_decision_<root>_<noun>.py` against the mock server (§7.2), and the noun's samples for the round-trip test (§7.1).
+5. **Remove the stubs** in your files: every `TODO(<branch>)`, every `# numpydoc ignore=`, every `raise NotImplementedError` and every one-line stub docstring of §10. `just verify` passes, with its docstring and type checks, and so do the drift tests for your items.
 6. **Mark the task done in this plan** (§15), in the same PR: replace its `To do` with `✅ Done ([#N](PR link)).`, add `As built:` with the decisions later tasks rely on, and fix every section the task built differently. Edit only your own §15 entry; the blank lines between entries let parallel PRs merge without conflicts.
 
 Tasks that are not about a noun (bootstrap, CI, scaffolding, runtime, executor, auth, release) follow steps 1, 5 and 6, with the rest in their own descriptions.
 
 ## 10. Stub convention (scaffold)
 
-The scaffold (Wave 2) writes the whole bridge, working: every `bind!` declaration of `platform.rs`, `local.rs` and `modules.rs` from the Rust signatures at the pin (§5.2), and the hand-written bindings as stubs. It also writes every Python method, model, enum, mixin, exception and module of §5 and §6, with its final name, parameters, return type and a one-line docstring, so the parity test (§7.1) passes from the start and Wave 3 and 4 tasks fill in the Python side.
+The scaffold (Wave 2) writes the whole bridge, working: every `bind!` declaration of `platform.rs`, `local.rs` and `modules.rs` from the Rust signatures at the pin (§5.2), and the hand-written bindings as stubs. On the Python side, it writes every shared file once, so that later tasks never edit them: `fico_sdk/__init__.py`, `errors.py`, `_models.py`, `_convert.py`, `decision/__init__.py`, `platform.py`, `local.py` and `_core.pyi`, which types every binding. Every noun's mixin and types module exists, nearly empty, with a TODO naming the task that writes it, so each task writes its models and methods in its own files:
 
 ```python
 # python/fico_sdk/decision/_platform/environment.py
 class EnvironmentMixin(_PlatformBase):
-    def get_environment(self, workspace_id: str, environment_id: str) -> Environment:
-        """Get an environment."""
-        # TODO(environments): complete `Platform.get_environment`.
-        # numpydoc ignore=PR01,RT01
-        return _parse(Environment, _core.platform_get_environment(
-            self._inner, workspace_id, environment_id
-        ))
+    """The environment methods of `Platform`."""
+
+    # TODO(environments): add the environment methods: `create_environment`, `get_environment`,
+    # `environment_exists`, `list_environments`, `update_environment` and `delete_environment`.
 ```
 
-- **The TODO** names the task that finishes the item, by its branch name without the issue number (§9.1), and the item.
-- **A Python stub calls its binding,** which works, so a method is done when its parameters, its docstring, its models and its tests are.
+```python
+# python/fico_sdk/decision/_types/environment.py
+__all__: list[str] = []
+
+# TODO(environments): add the environment models and enums.
+```
+
+`decision/__init__.py` re-exports each types module with `*` and adds its `__all__`, so a task adds names only in its own file's `__all__`. The root modules that a task owns (`config.py`, `auth.py`, `cache.py`, `uv.py`, `mcp.py`, `tool.py`, `decision/manifest.py`, `decision/runtime.py`) are its own to create.
+
+- **The TODO** names the task that writes the item, by its branch name without the issue number (§9.1), and the item.
+- **The types that more than one task uses** are stubs in their own file, so parallel tasks don't wait for each other: `ContentFormat`, `Format`, `FormatInput` and `FormatOutput` (run), `PollingOptions` (polling), `ControlType` and `ManifestOptionType` (manifest), `AccountMemberRole` (account), `StopIntent` (shadow), and `InputSet` and `ManagedInput` (input set), which the scenario tests use. A stub enum is complete: every member, with `UNKNOWN` where Rust has one. A stub model has the Rust fields, with their types, aliases and defaults, and a one-line docstring each; its task checks them against the Rust types, which the drift tests then enforce. A type that only tasks blocked by its own task use is not a stub (§13).
 - **A hand-written binding's stub** (callbacks, Rust types that are not data) raises `NotImplementedError` with the item's Python name. It never panics.
-- **Enums are complete in the scaffold:** every member, with `UNKNOWN` where Rust has one, so the tasks that share an enum (`ContentFormat`, `AccountMemberRole`, `ControlType`, …) never wait for each other.
-- **Models** start with the fields the scaffold knows (the Rust fields' names and types) and a one-line docstring each; the noun's task checks them against the Rust types, which the drift test then enforces.
 - **Stub docstrings are one line** (the imperative summary) and every stub is fully typed, so `ruff` and `mypy` pass from the start.
 - **numpydoc skips a stub** through numpydoc's own inline ignore: right under the TODO, `# numpydoc ignore=` lists the checks the one-line docstring fails: `PR01` when the stub has parameters, which it doesn't document, and `RT01` when it returns a value, since it has no Returns section. A stub that fails neither has no comment. numpydoc applies the comment to the last `def` or `class` before it, so it comes before any nested one, and it reads the rest of the line as check codes, so nothing follows them. The task that finishes the item removes it with the TODO, so the item's checks start when the task lands.
 - **Release gate.** Before 0.1.0, CI fails on any `TODO(` and any `NotImplementedError` in `src/` and `python/`, and on any `numpydoc ignore` in `python/`, so `numpydoc lint` checks every public item from then on (Wave 6).
@@ -730,14 +728,14 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 | Task | Owns | Blocked by |
 | --- | --- | --- |
 | CI/CD checks and pre-push hooks | §8.2: `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.github/CODEOWNERS`, `.gitattributes`, `.pre-commit-config.yaml`, `deny.toml`, `scripts/clean.sh`, the `justfile` recipes `deny`, `zizmor`, `clean`, `clean-stale`, `hooks` and `verify`, the hook steps of `scripts/setup.sh`, and the CONTRIBUTING sections on hooks and cleaning | Repo bootstrap |
-| Full scaffolding | All of §5.1 and §10. The whole bridge (`src/`), working and tested (`tests/test_bridge.py`, §7.3): the runtime, the conversions, the callbacks, the `bind!` macro and every declaration in `platform.rs`, `local.rs` and `modules.rs`, the errors of §5.5, the four roots and their constructors (`Platform(client, home, uv, console_url)`, `Local(home, uv, detached)` with the executor's registration, §5.7), and `Client(base_url, bearer_token=…)`, since every test builds a `Platform` on the mock server; the other hand-written bindings as stubs. `_core.pyi`. Every Python method, mixin, model, enum and module of §6 as a stub (`from_profile` and `_executor.py` too), `_models.py`, every re-export and aggregation line, `tests/mock_server/`, `tests/support/`, and the parity test with `rust_surface.toml` and `just public-api` (§7.1) | Repo bootstrap |
+| Full scaffolding | All of §5.1 and §10. The whole bridge (`src/`), working and tested (`tests/test_bridge.py`, §7.2): the runtime, the conversions, the callbacks, the `bind!` macro and every declaration in `platform.rs`, `local.rs` and `modules.rs`, the errors of §5.5, the roots and their constructors (`Platform(client, home, uv, console_url)`, `Local(home, uv, detached)` with the executor's registration, §5.7), and `Client(base_url, bearer_token=…)`, since every test builds a `Platform` on the mock server; the other hand-written bindings as stubs, and the `testing` feature's helpers. `_core.pyi`. The shared Python files (`__init__.py`, `errors.py`, `_models.py`, `_convert.py`, `decision/__init__.py`, `platform.py`, `local.py`), every mixin and types module, nearly empty, the stubs of the types that more than one task uses (§10), `_executor.py` as a stub, `tests/mock_server/` and `tests/support/` | Repo bootstrap |
 
 **Wave 3.** Every task is blocked by both Wave 2 tasks: CI/CD checks and pre-push hooks, and Full scaffolding.
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
 | Reference slice: workspaces and builds | `Platform`'s workspace (all but `push_workspace`) and build methods: `_platform/{workspace,build}.py`, `_types/{workspace,build}.py` and their tests. It is the pattern every Wave 4 noun copies, and its PR says what the others should copy | Both Wave 2 tasks |
-| Shared run types and polling | `_types/{run,polling,experiment}.py` and the drift tests (§7.2: the bridge's `testing` feature, `test_models.py`, `test_round_trip.py`), so the nouns that use `Format`, `RunConfiguration`, `PollingOptions` or `ExperimentStatus` find them done | Both Wave 2 tasks |
+| Shared run types and polling | `_types/{run,polling,experiment}.py` and the drift tests (§7.1: `schema` and `round_trip` in the bridge's `testing` feature, `test_models.py`, `test_round_trip.py`), so the nouns that use `Format`, `RunConfiguration`, `PollingOptions` or `ExperimentStatus` find them done | Both Wave 2 tasks |
 | Manifest | `fico_sdk.decision.manifest` (`init`, `validate`, `write`) and `_types/manifest.py` | Both Wave 2 tasks |
 | Config and profiles | `fico_sdk.config` (every function and type of §6.2 but the PKCE login inside `create_profile`, which is Auth's), and `from_profile` on both platform roots (`_platform/profile.py`), with their bindings in `src/config.rs` | Both Wave 2 tasks |
 | Cache and uv | `fico_sdk.cache`, `fico_sdk.uv` | Both Wave 2 tasks |
@@ -771,7 +769,7 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
-| Live integration suite | §7.4: nextmv-py's full feature run-through, stage for stage, in `tests/integration/`, with its fixtures, `.github/workflows/integration.yml` and the `integration` recipe | Reference slice, and the Wave 4 tasks its stages use: Environments to Scenario tests, and Platform runs to Local runs and the executor |
+| Live integration suite | §7.3: nextmv-py's full feature run-through, stage for stage, in `tests/integration/`, with its fixtures, `.github/workflows/integration.yml` and the `integration` recipe | Reference slice, and the Wave 4 tasks its stages use: Environments to Scenario tests, and Platform runs to Local runs and the executor |
 | Release builds | §11.1: `.github/workflows/release.yml` with the seven targets, the sdist, the smoke tests and a skipped PyPI job, `CHANGELOG.md`. In Wave 5 by D20, though its blockers would allow it earlier | Both Wave 2 tasks |
 | Reference docs | §11.3: the generator, `just doc` with its hook and CI job (§8.2), the hand-off to the docs site. It documents what is finished when it lands, and everything by the release gate | Reference slice, Shared run types and polling |
 
@@ -779,7 +777,7 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
-| Release gate and 0.1.0 | The checks of §10 (no `TODO(`, no `NotImplementedError`, no `numpydoc ignore`, so `numpydoc lint` checks every public item), the parity test with no gaps, PyPI trusted publishing, removing every plan and nextmv mention from code comments, and publishing `v0.1.0` | Every other task |
+| Release gate and 0.1.0 | The checks of §10 (no `TODO(`, no `NotImplementedError`, no `numpydoc ignore`, so `numpydoc lint` checks every public item), PyPI trusted publishing, removing every plan and nextmv mention from code comments, and publishing `v0.1.0` | Every other task |
 
 **Rust SDK changes** (§12): the runtime helpers (P1), released in `fico-sdk` 0.0.2.
 
@@ -824,7 +822,20 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **Stubs:** `numpydoc lint` skips a stub through numpydoc's inline `# numpydoc ignore=` comment (§10), checked with numpydoc 1.11.0. Marking finished items in `rust_surface.toml` instead would need a script that imports the built package, a build before `just lint`, and an edit to that shared file by every task. `just lint` is unchanged.
     - **Not here:** `just doc` and its job come with the Reference docs task, `integration.yml` with the Live integration suite, and `release.yml` with Release builds.
 
-* **Full scaffolding** (Wave 2): To do.
+* **Full scaffolding** (Wave 2): ✅ Done ([#7](https://github.com/fico-dev/python-sdk/pull/7)). As built:
+    - **Slim:** the scaffold writes the bridge in full and every shared Python file once, but no stub of each model and method: each noun's task writes its own, in its own files (§10). Only the types that more than one task uses are stubs. The root modules (`config`, `auth`, `cache`, `uv`, `mcp`, `tool`, `decision.manifest`, `decision.runtime`) are their tasks' to create.
+    - **No parity test:** it would only catch the items a pin bump adds, since a removed or changed item already breaks the bridge's build, and its list needs a nightly toolchain and an exception for every item meant to stay Rust-only. The PR that moves the pin reads the Rust SDK's changelog instead (R3, §9.1, rule 5).
+    - **`bind!`:** `bind!(platform <name> = <method>(<id>: String, …) { <Params> { <field>, … } } -> <Type>)`; `local` takes `@workspace` first, the `LocalWorkspaceRef` that Python passes as `workspace_id` and `src`; `fn` binds a module function by its path; `sync` binds the infallible sync ones. Positional arguments are `String`, `PathBuf`, `Json<T>` (JSON bytes read into a `&T`), `Home` (a FICO home, `None` for `config::home_dir()`) or `PlatformArg`. The params struct is named, not a path (a `path` fragment can't start a struct literal), so each file imports its params with a glob. The four type helpers are plain `#[pyfunction]`s in `modules.rs`.
+    - **Arguments:** every binding takes its arguments positionally, path IDs first, then the params fields in the struct's order, with the Rust names, which `stubtest` checks against `_core.pyi`. `None`, `bool`, `int`, `float`, `str` and paths become JSON values that serde reads into the field's type, `bytes` are JSON, and a `bytearray` is raw data (`upload_data`'s `bytes`). Python passes every field, with the Rust default for one that isn't an `Option` (`False`, `b"{}"`, `b"[]"`).
+    - **Results:** JSON bytes with the Rust SDK's wire names (`id`, `application_id`); `_convert._parse(Model, data)` reads one into its model with a cached `TypeAdapter`, `_parse_any` reads free JSON, and `_json(value)` writes a model or a list of models with their wire names and without `None` fields, and free JSON as it is. `()`, `bool`, `String`, `PathBuf` and their `Option` cross natively.
+    - **Callbacks:** a callback binding calls `runtime::block_on_events(py, |sink| future, |py, event| callback::call(py, &callback, event))`, and its Rust callback calls `sink.send(event)`.
+    - **`testing` feature:** `_core._testing` (`panic`, `emit`, `sleep`, `wakeups`, `emits_cancelled`), set as an attribute so that it stays out of `__all__`, and typed in `_core.pyi` as a `type_check_only` protocol. `just develop` builds `--features testing,abi3`, or `testing,<features>`, and clippy runs with `abi3,testing`. The drift tests add `schema` and `round_trip` to `src/testing.rs` and the protocol.
+    - **Runtime:** a call on the main thread, found through `threading`, wakes every 50 ms; a forked child starts its own runtime, from the process ID that the runtime records, not `os.register_at_fork`; the module's panic hook is silent (§5.2).
+    - **Errors:** `errors.py` is done. `IoError` is an `OSError` with `errno`, `strerror` and `filename`, but its `str()` is the Rust text; `ProfileProblem` is one frozen model, whose `kind` says which problem it is.
+    - **Hand-written stubs:** `client_request`, `platform_from_profile`, `auth_sessions`, `platform_follow_run_logs`, `local_follow_run_logs`, `platform_push_workspace`, `mcp_serve_stdio` and `tool_tools` are placeholders, which their tasks rename and retype in their own `src/` file and in `_core.pyi`. `Client` takes `base_url` and `bearer_token`; its other parameters raise `NotImplementedError` until the HTTP client task.
+    - **Constants:** `fico_sdk.decision.DEFAULT_ENVIRONMENT_ID` and `LATEST_ENVIRONMENT_ID` are done; `_core.UV_VERSION` and `_core.UV_ENV` wait for `fico_sdk.uv`.
+    - **numpydoc:** its `exclude` setting skips private names and special methods; modules list their classes as bullets and models document their fields under Attributes (§5.10).
+    - **Tests:** pytest's `pythonpath` is `tests`, so tests import `mock_server` and `support`; `tests/conftest.py` has the `server` and `home` fixtures. A paginated list answers `{"items": [...]}`, or the method's own key, such as `runs`. The Ctrl-C test interrupts `delete_workspace` with `polling`, whose fixture is the smallest one, `{"id": …}`.
 
 * **Reference slice: workspaces and builds** (Wave 3): To do.
 
@@ -901,4 +912,4 @@ Checked on 2026-11-09 in each project's source (`gh api` against the live repos)
 | Bitwarden Secrets Manager SDK | Client of a REST API, the closest to FICO's | One method, `run_command(json) -> json` | Generated by quicktype from the Rust SDK's JSON Schemas | Generated names such as `ResponseForSecretResponse`; errors are bare `Exception`s. |
 | Mozilla Glean (UniFFI) | Any | Generated | Generated, also for Kotlin and Swift | The least hand work; the API follows the generator. |
 
-API clients send serialized requests through generic calls, since the network costs far more than the copy; compute engines bind each method. The FICO SDK is an API client, but the user chose one binding per function (D3) for the lowest overhead per call and compile-time checks, declared through a macro so the bridge stays small, with the models hand-written and checked by the drift tests (§7.2), as Pydantic checks its stubs.
+API clients send serialized requests through generic calls, since the network costs far more than the copy; compute engines bind each method. The FICO SDK is an API client, but the user chose one binding per function (D3) for the lowest overhead per call and compile-time checks, declared through a macro so the bridge stays small, with the models hand-written and checked by the drift tests (§7.1), as Pydantic checks its stubs.

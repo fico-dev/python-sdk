@@ -2,16 +2,18 @@ default:
     @just --list
 
 # The bridge's cargo features for `develop`, and so for `test` and
-# `typecheck`: `just features=abi3t test` builds for the free-threaded
-# CPython. Empty, the build uses pyproject.toml's `abi3`.
+# `typecheck`, on top of `testing`: `just features=abi3t test` builds for the
+# free-threaded CPython. Empty, the build uses `abi3`, as pyproject.toml's.
 features := ""
 
 setup:
     bash scripts/setup.sh
 
-# Builds the bridge into .venv and installs fico_sdk there, editable
+# Builds the bridge into .venv and installs fico_sdk there, editable, with
+# the `testing` feature's helpers (`fico_sdk._core._testing`), which the
+# wheels leave out
 develop:
-    uv run --locked maturin develop --uv --locked --quiet {{ if features == "" { "" } else { "--features " + features } }}
+    uv run --locked maturin develop --uv --locked --quiet --features testing,{{ if features == "" { "abi3" } else { features } }}
 
 # The optimized wheel, as users get it, into target/wheels/
 build:
@@ -30,7 +32,7 @@ fmt-check:
     uv run --locked ruff format --check
 
 lint:
-    cargo clippy --all-targets --features abi3 -- -D warnings
+    cargo clippy --all-targets --features abi3,testing -- -D warnings
     uv run --locked ruff check
     uv run --locked numpydoc lint $(find python -name '*.py' | sort)
 
