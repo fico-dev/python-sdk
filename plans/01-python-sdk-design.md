@@ -845,7 +845,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Config and profiles** (Wave 3): To do.
 
-* **Cache and uv** (Wave 3): ✅ Done. As built:
+* **Cache and uv** (Wave 3): ✅ Done ([#11](https://github.com/fico-dev/python-sdk/pull/11)). As built:
     - **Models:** `CacheInfo`, `CachedDependency` and `CacheCleared` live in `cache.py`, and `UvInstalled` in `uv.py`, as the Rust SDK keeps them in `cache.rs` and `uv.rs` (R9), with no `_types` file. They are frozen, since Rust marks them `#[non_exhaustive]`; `u64` fields are `Annotated[int, Field(ge=0)]`, and paths are `Path`.
     - **`last_used_at`** is a `str`, not a `datetime` (§5.4): Rust reads a key that an entry's `cache_info.json` lacks as empty, and a `datetime` would make `cache.info()` fail on that entry.
     - **`FICO_UV`:** `uv.install` and `uv.path` ignore it, as the Rust SDK's do: only `Platform` and `Local` read it, when they pick the `uv` to run. `install` downloads unless `<home>/bin/uv-<UV_VERSION>/uv` (`uv.exe` on Windows) exists, so the tests put a binary there, and never download.
