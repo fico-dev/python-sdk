@@ -19,14 +19,17 @@ crate-type = ["cdylib"]
 abi3 = ["pyo3/abi3-py311"]
 abi3t = ["pyo3/abi3t-py315"]
 # `fico_sdk._core._testing`, the helpers that the bridge's tests call: a
-# panic, a callback emitter and a slow call. `just develop`, and so `just
-# test` and `just typecheck`, build it; `just build` and the wheels leave it
-# out.
-testing = []
+# panic, a callback emitter, a slow call, and the Rust types' JSON Schemas and
+# round trips for the drift tests. `just develop`, and so `just test` and
+# `just typecheck`, build it; `just build` and the wheels leave it out.
+testing = ["dep:schemars"]
 
 [dependencies]
 fico-sdk = "0.0.2"
 pyo3 = "0.30"
+# The Rust types' JSON Schemas, for the drift tests (`testing` only). The
+# Rust SDK already depends on it, for its tool schemas.
+schemars = { version = "1", optional = true }
 serde = "1"
 serde_json = { version = "1", features = ["raw_value"] }
 tokio = { version = "1", features = ["rt-multi-thread", "time"] }
