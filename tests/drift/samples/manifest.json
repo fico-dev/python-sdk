@@ -1,0 +1,74 @@
+{
+  "Manifest": [
+    { "files": ["main.py"] },
+    {
+      "type": "python",
+      "runtime": "ghcr.io/nextmv-io/runtime/pyomo:latest",
+      "python": { "pip-requirements": ["pyomo==6.9.2", "highspy"], "arch": "amd64", "version": "3.12" },
+      "files": ["main.py", "src/", "!src/scratch.py"],
+      "configuration": {
+        "options": {
+          "strict": true,
+          "validation": { "enforce": "all" },
+          "items": [
+            {
+              "name": "duration",
+              "option_type": "int",
+              "default": 30,
+              "description": "Time limit of the solve, in seconds.",
+              "required": false,
+              "local_only": false,
+              "additional_attributes": { "min": 1, "max": 300, "step": 1 },
+              "ui": { "control_type": "slider", "hidden_from": ["viewer"], "display_name": "Duration" }
+            }
+          ],
+          "format": ["--{{name}}={{value}}"]
+        },
+        "content": {
+          "format": "multi-file",
+          "multi-file": {
+            "input": { "path": "data/" },
+            "output": { "metrics": "out/metrics.json", "assets": "out/assets.json", "solutions": "out/solutions/" }
+          }
+        }
+      },
+      "build": { "command": "python build.py", "environment": { "MODE": "release" } },
+      "pre-push": "python check.py",
+      "execution": { "entrypoint": "./main.py", "cwd": "./" }
+    },
+    {
+      "type": "go",
+      "runtime": "ghcr.io/nextmv-io/runtime/default:latest",
+      "files": ["main"],
+      "pre_push": "make",
+      "python": { "pip_requirements": "requirements.txt" },
+      "configuration": { "content": { "format": "multi-file", "multi_file": {} } }
+    }
+  ],
+  "ManifestBuild": [{}, { "command": "go build -o main .", "environment": { "GOOS": "linux", "LEVEL": "02" } }],
+  "ManifestConfiguration": [{}, { "options": { "strict": false }, "content": { "format": "json" } }],
+  "ManifestContent": [{}, { "format": "multi-file" }, { "format": "multi-file", "multi_file": { "input": { "path": "in/" } } }],
+  "ManifestContentMultiFile": [{}, { "input": { "path": "data/" }, "output": { "solutions": "results/" } }],
+  "ManifestContentMultiFileInput": [{}, { "path": "data/" }],
+  "ManifestContentMultiFileOutput": [{}, { "metrics": "m.json", "assets": "a.json", "solutions": "s/" }],
+  "ManifestExecution": [{}, { "entrypoint": "./solve.py", "cwd": "./src/" }],
+  "ManifestOption": [
+    { "name": "verbose", "option_type": "bool" },
+    { "name": "solver", "type": "string", "default": "highs", "description": "Solver to use.", "local_only": true },
+    {
+      "name": "gap",
+      "option_type": "float",
+      "default": 0.01,
+      "required": true,
+      "additional_attributes": { "values": [0.01, 0.05] },
+      "ui": { "control_type": "select" }
+    }
+  ],
+  "ManifestOptionUi": [{}, { "control_type": "toggle", "hidden_from": ["operator", "viewer"], "display_name": "Verbose" }],
+  "ManifestOptions": [
+    {},
+    { "strict": true, "validation": {}, "items": [{ "name": "a", "option_type": "string" }], "format": ["-{{name}}", "{{value}}"] }
+  ],
+  "ManifestPython": [{}, { "pip-requirements": "pyproject.toml" }, { "pip_requirements": ["ortools"], "arch": "arm64", "version": "3.11" }],
+  "ManifestValidation": [{}, { "enforce": "none" }]
+}
