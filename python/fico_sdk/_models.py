@@ -1,11 +1,12 @@
 """The base of every model of the FICO SDK, `FicoModel`."""
 
 from collections.abc import Mapping
+from enum import StrEnum
 from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict
 
-__all__ = ["FicoModel"]
+__all__ = ["FicoModel", "OrUnknown"]
 
 
 class FicoModel(BaseModel):
@@ -80,3 +81,17 @@ class FicoModel(BaseModel):
             If `data` is not a valid model.
         """
         return cls.model_validate(data)
+
+
+class OrUnknown(StrEnum):
+    """
+    The base of every enum that has an `UNKNOWN` member.
+
+    It reads a string that the enum doesn't know as `UNKNOWN`, as the Rust SDK's
+    `OrUnknown` does. Anything that is not a string is still refused.
+    """
+
+    @classmethod
+    def _missing_(cls, value: object) -> Self | None:
+        """Read a string this version of the SDK does not know as `UNKNOWN`."""
+        return cls("unknown") if isinstance(value, str) else None
