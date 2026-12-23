@@ -5,26 +5,55 @@ Python gives them: strings, paths, `bool`, `int` and `float` as they are, models
 binary data as a `bytearray`. Results come back as JSON `bytes`, or as `None`, `bool`, `str` and `Path`.
 """
 
-from collections.abc import Callable
+import builtins
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final, Protocol, Self, final, type_check_only
 
 from _typeshed import StrPath
 
 __all__ = [
+    "ACCOUNT_HEADER",
+    "API_KEY_ENV",
     "Client",
+    "DEFAULT_ENDPOINT",
     "DEFAULT_ENVIRONMENT_ID",
+    "DEFAULT_SESSION",
+    "ENDPOINT_ENV",
+    "HOME_ENV",
     "LATEST_ENVIRONMENT_ID",
     "Local",
+    "PROFILE_ENV",
     "Platform",
     "RUST_SDK_VERSION",
+    "Response",
+    "RetryPolicy",
+    "Tool",
     "UV_ENV",
     "UV_VERSION",
     "VERSION",
     "auth_sessions",
     "cache_clear",
     "cache_info",
+    "client_paginate",
     "client_request",
+    "config_config_delete_profile",
+    "config_config_endpoint_oidc",
+    "config_config_load",
+    "config_config_masked",
+    "config_config_path",
+    "config_config_resolve",
+    "config_config_save",
+    "config_config_set_endpoint_oidc",
+    "config_config_set_profile",
+    "config_create_profile",
+    "config_delete_profile",
+    "config_email_domain",
+    "config_env_from_process",
+    "config_get_profile",
+    "config_home_dir",
+    "config_list_profiles",
+    "config_mask_api_key",
     "experiment_status_is_terminal",
     "integration_without_provider_config",
     "local_clone_run",
@@ -48,6 +77,7 @@ __all__ = [
     "manifest_init",
     "manifest_validate",
     "manifest_write",
+    "mcp_serve_http",
     "mcp_serve_stdio",
     "platform_build_exists",
     "platform_cancel_run",
@@ -159,6 +189,7 @@ __all__ = [
     "runtime_log",
     "runtime_write",
     "secrets_collection_without_values",
+    "tool_call",
     "tool_tools",
     "uv_install",
     "uv_path",
@@ -176,9 +207,75 @@ RUST_SDK_VERSION: Final[str]
 class Client:
     """A `fico_sdk::Client`."""
 
-    def __new__(cls, base_url: str, bearer_token: str | None) -> Self: ...
+    def __new__(
+        cls,
+        base_url: str,
+        bearer_token: str | None,
+        user_agent: str | None,
+        headers: Sequence[tuple[str, str]],
+        timeout: float | None,
+        connect_timeout: float | None,
+        read_timeout: float | None,
+        retry: RetryPolicy | None,
+    ) -> Self: ...
+    def with_bearer_token(self, token: str) -> Client: ...
 
-def client_request(client: Client, method: str, path: str) -> None: ...
+@final
+class RetryPolicy:
+    """A `fico_sdk::RetryPolicy`."""
+
+    def __new__(
+        cls,
+        max_retries: int | None,
+        max_transport_retries: int | None,
+        backoff_factor: float | None,
+        jitter: float | None,
+        max_backoff: float | None,
+        statuses: Sequence[int] | None,
+        methods: Sequence[str] | None,
+    ) -> Self: ...
+    @staticmethod
+    def none() -> RetryPolicy: ...
+    def __eq__(self, value: object, /) -> bool: ...
+
+@final
+class Response:
+    """A `fico_sdk::Response`."""
+
+    def status(self) -> int: ...
+    def url(self) -> str: ...
+    def header(self, name: str) -> str | None: ...
+    def bytes(self) -> builtins.bytes: ...
+    def text(self) -> str: ...
+    def json(self) -> builtins.bytes: ...
+
+def client_request(
+    client: Client,
+    method: str,
+    path: str,
+    query: bytes | None,
+    json: bytes | None,
+    body: bytes | None,
+    headers: Sequence[tuple[str, str | None]],
+    bearer_token: str | None,
+    no_auth: bool,
+    timeout: float | None,
+    read_timeout: float | None,
+    retry: RetryPolicy | None,
+) -> Response: ...
+def client_paginate(
+    client: Client,
+    path: str,
+    query: bytes | None,
+    headers: Sequence[tuple[str, str | None]],
+    bearer_token: str | None,
+    no_auth: bool,
+    timeout: float | None,
+    read_timeout: float | None,
+    retry: RetryPolicy | None,
+    items_key: str | None,
+    max_pages: int | None,
+) -> bytes: ...
 
 # platform.rs
 
@@ -761,7 +858,65 @@ def experiment_status_is_terminal(status: str) -> bool: ...
 
 # config.rs
 
-def platform_from_profile(profile: str | None, home: StrPath | None) -> None: ...
+DEFAULT_ENDPOINT: Final[str | None]
+"""The default platform endpoint, or `None` when there is none."""
+
+ACCOUNT_HEADER: Final[str]
+"""The header that carries a PKCE profile's team ID."""
+
+DEFAULT_SESSION: Final[str]
+"""The session of PKCE profiles that set none."""
+
+HOME_ENV: Final[str]
+"""The environment variable with the FICO home."""
+
+PROFILE_ENV: Final[str]
+"""The environment variable with a profile name."""
+
+ENDPOINT_ENV: Final[str]
+"""The environment variable with an endpoint."""
+
+API_KEY_ENV: Final[str]
+"""The environment variable with an API key."""
+
+def config_home_dir() -> Path: ...
+def config_env_from_process() -> tuple[str | None, str | None, str | None]: ...
+def config_config_path(home: StrPath | None) -> Path: ...
+def config_config_load(home: StrPath | None) -> bytes: ...
+def config_config_save(config: bytes, home: StrPath | None) -> None: ...
+def config_config_masked(config: bytes) -> bytes: ...
+def config_config_set_profile(config: bytes, name: str, profile: bytes, make_default: bool) -> tuple[bytes, bytes]: ...
+def config_config_delete_profile(config: bytes, name: str, new_default: str | None) -> tuple[bytes, bytes]: ...
+def config_config_set_endpoint_oidc(config: bytes, endpoint: str, oidc: bytes) -> tuple[bytes, bool]: ...
+def config_config_endpoint_oidc(config: bytes, endpoint: str) -> bytes | None: ...
+def config_config_resolve(
+    config: bytes,
+    profile: str | None,
+    env_profile: str | None,
+    env_endpoint: str | None,
+    env_api_key: str | None,
+) -> bytes | None: ...
+def config_mask_api_key(api_key: str) -> str: ...
+def config_email_domain(email: str) -> str | None: ...
+def config_get_profile(home: StrPath | None, name: str) -> bytes: ...
+def config_list_profiles(home: StrPath | None) -> bytes: ...
+def config_create_profile(
+    home: StrPath | None,
+    name: str,
+    api_key: str,
+    endpoint: str | None,
+    make_default: bool,
+) -> tuple[bytes, BaseException | None]: ...
+def config_delete_profile(
+    home: StrPath | None, name: str, new_default: str | None
+) -> tuple[bytes, BaseException | None]: ...
+def platform_from_profile(
+    profile: str | None,
+    home: StrPath | None,
+    env_profile: str | None,
+    env_endpoint: str | None,
+    env_api_key: str | None,
+) -> Platform: ...
 
 # auth.rs
 
@@ -798,11 +953,46 @@ def platform_push_workspace(
 
 # mcp.rs
 
-def mcp_serve_stdio(profile: str | None, home: StrPath | None) -> None: ...
+def mcp_serve_stdio(
+    local: Local, profile: str | None, home: StrPath | None, mode: str, read_only: bool, admin: bool
+) -> None: ...
+def mcp_serve_http(
+    host: str,
+    port: int,
+    allowed_hosts: Sequence[str] | None,
+    allowed_origins: Sequence[str] | None,
+    profile: str | None,
+    home: StrPath | None,
+    mode: str,
+    read_only: bool,
+    admin: bool,
+) -> None: ...
 
 # tool.rs
 
-def tool_tools() -> None: ...
+@final
+class Tool:
+    """A `fico_sdk::tool::Tool`, one row of the catalog."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def title(self) -> str | None: ...
+    @property
+    def description(self) -> str: ...
+    @property
+    def input_schema(self) -> bytes: ...
+    @property
+    def is_local_only(self) -> bool: ...
+    @property
+    def is_read_only(self) -> bool: ...
+    @property
+    def is_read_only_in_remote_mode(self) -> bool: ...
+    @property
+    def is_destructive(self) -> bool: ...
+
+def tool_tools() -> list[Tool]: ...
+def tool_call(tool: Tool, arguments: bytes | None, platform: Platform | None, local: Local | None) -> bytes: ...
 
 # testing.rs, built with the `testing` feature only
 
@@ -813,6 +1003,7 @@ class _Testing(Protocol):
     def emit(self, count: int, delay: float, callback: Callable[[int], object]) -> int: ...
     def emits_cancelled(self) -> int: ...
     def wakeups(self) -> int: ...
+    def tool_error(self, kind: str, message: str) -> None: ...
     def schema(self, type_name: str) -> bytes | None: ...
     def round_trip(self, type_name: str, data: bytes) -> bytes: ...
 

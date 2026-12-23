@@ -1,0 +1,6 @@
+{
+  "UvInstalled": [
+    { "path": "uv", "version": "0.13.5", "downloaded": true },
+    { "path": "uv.exe", "version": "0.13.5", "downloaded": false }
+  ]
+}
