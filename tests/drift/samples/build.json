@@ -1,0 +1,359 @@
+{
+  "Build": [
+    {
+      "id": "v1",
+      "application_id": "routing",
+      "name": "v1",
+      "description": "First build.",
+      "executable": {
+        "id": "exec-7",
+        "user_email": "dev@example.com",
+        "uploaded_at": "2026-10-01T11:58:00Z",
+        "requirements": {
+          "executable_type": "python",
+          "runtime": "ghcr.io/nextmv-io/runtime/python:3.11",
+          "entrypoint": "main.py",
+          "working_directory": "src",
+          "options": {
+            "strict": false,
+            "validation": {
+              "enforce": "all"
+            },
+            "format": {
+              "template": [
+                "-{{name}}",
+                "{{value}}"
+              ]
+            },
+            "items": [
+              {
+                "name": "duration",
+                "description": "Longest time the solver runs, in seconds.",
+                "option_type": "int",
+                "required": false,
+                "default": 30,
+                "additional_attributes": {
+                  "max": 300,
+                  "min": 1,
+                  "step": 10
+                },
+                "ui": {
+                  "control_type": "slider",
+                  "display_name": "Duration"
+                }
+              },
+              {
+                "name": "details",
+                "description": "",
+                "option_type": "bool",
+                "required": true,
+                "ui": {
+                  "control_type": "toggle",
+                  "hidden_from": [
+                    "operator"
+                  ]
+                }
+              }
+            ]
+          },
+          "io_configuration": {
+            "format": "multi-file",
+            "multi_file": {
+              "input_path": "inputs",
+              "output_configuration": {
+                "metrics_path": "outputs/metrics.json",
+                "assets_path": "outputs/assets.json",
+                "solutions_path": "outputs/solutions"
+              }
+            }
+          }
+        }
+      },
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-01T12:00:00Z"
+    },
+    {
+      "id": "v1",
+      "application_id": "routing",
+      "name": "v1",
+      "description": "First build.",
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-01T12:00:00Z"
+    }
+  ],
+  "BuildExecutable": [
+    {
+      "id": "exec-7",
+      "user_email": "dev@example.com",
+      "uploaded_at": "2026-10-01T11:58:00Z",
+      "requirements": {
+        "executable_type": "python",
+        "runtime": "ghcr.io/nextmv-io/runtime/python:3.11",
+        "entrypoint": "main.py",
+        "working_directory": "src",
+        "options": {
+          "strict": false,
+          "validation": {
+            "enforce": "all"
+          },
+          "format": {
+            "template": [
+              "-{{name}}",
+              "{{value}}"
+            ]
+          },
+          "items": [
+            {
+              "name": "duration",
+              "description": "Longest time the solver runs, in seconds.",
+              "option_type": "int",
+              "required": false,
+              "default": 30,
+              "additional_attributes": {
+                "max": 300,
+                "min": 1,
+                "step": 10
+              },
+              "ui": {
+                "control_type": "slider",
+                "display_name": "Duration"
+              }
+            },
+            {
+              "name": "details",
+              "description": "",
+              "option_type": "bool",
+              "required": true,
+              "ui": {
+                "control_type": "toggle",
+                "hidden_from": [
+                  "operator"
+                ]
+              }
+            }
+          ]
+        },
+        "io_configuration": {
+          "format": "multi-file",
+          "multi_file": {
+            "input_path": "inputs",
+            "output_configuration": {
+              "metrics_path": "outputs/metrics.json",
+              "assets_path": "outputs/assets.json",
+              "solutions_path": "outputs/solutions"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "BuildExecutableRequirements": [
+    {
+      "executable_type": "python",
+      "runtime": "ghcr.io/nextmv-io/runtime/python:3.11",
+      "entrypoint": "main.py",
+      "working_directory": "src",
+      "options": {
+        "strict": false,
+        "validation": {
+          "enforce": "all"
+        },
+        "format": {
+          "template": [
+            "-{{name}}",
+            "{{value}}"
+          ]
+        },
+        "items": [
+          {
+            "name": "duration",
+            "description": "Longest time the solver runs, in seconds.",
+            "option_type": "int",
+            "required": false,
+            "default": 30,
+            "additional_attributes": {
+              "max": 300,
+              "min": 1,
+              "step": 10
+            },
+            "ui": {
+              "control_type": "slider",
+              "display_name": "Duration"
+            }
+          },
+          {
+            "name": "details",
+            "description": "",
+            "option_type": "bool",
+            "required": true,
+            "ui": {
+              "control_type": "toggle",
+              "hidden_from": [
+                "operator"
+              ]
+            }
+          }
+        ]
+      },
+      "io_configuration": {
+        "format": "multi-file",
+        "multi_file": {
+          "input_path": "inputs",
+          "output_configuration": {
+            "metrics_path": "outputs/metrics.json",
+            "assets_path": "outputs/assets.json",
+            "solutions_path": "outputs/solutions"
+          }
+        }
+      }
+    },
+    {
+      "executable_type": "go",
+      "runtime": "ghcr.io/nextmv-io/runtime/default:latest"
+    }
+  ],
+  "BuildOptions": [
+    {
+      "strict": false,
+      "validation": {
+        "enforce": "all"
+      },
+      "format": {
+        "template": [
+          "-{{name}}",
+          "{{value}}"
+        ]
+      },
+      "items": [
+        {
+          "name": "duration",
+          "description": "Longest time the solver runs, in seconds.",
+          "option_type": "int",
+          "required": false,
+          "default": 30,
+          "additional_attributes": {
+            "max": 300,
+            "min": 1,
+            "step": 10
+          },
+          "ui": {
+            "control_type": "slider",
+            "display_name": "Duration"
+          }
+        },
+        {
+          "name": "details",
+          "description": "",
+          "option_type": "bool",
+          "required": true,
+          "ui": {
+            "control_type": "toggle",
+            "hidden_from": [
+              "operator"
+            ]
+          }
+        }
+      ]
+    },
+    {}
+  ],
+  "BuildOptionsValidation": [
+    {
+      "enforce": "all"
+    },
+    {
+      "enforce": "none"
+    }
+  ],
+  "BuildOptionsFormat": [
+    {
+      "template": [
+        "-{{name}}",
+        "{{value}}"
+      ]
+    }
+  ],
+  "BuildOption": [
+    {
+      "name": "duration",
+      "description": "Longest time the solver runs, in seconds.",
+      "option_type": "int",
+      "required": false,
+      "default": 30,
+      "additional_attributes": {
+        "max": 300,
+        "min": 1,
+        "step": 10
+      },
+      "ui": {
+        "control_type": "slider",
+        "display_name": "Duration"
+      }
+    },
+    {
+      "name": "details",
+      "description": "",
+      "option_type": "bool",
+      "required": true,
+      "ui": {
+        "control_type": "toggle",
+        "hidden_from": [
+          "operator"
+        ]
+      }
+    },
+    {
+      "name": "solver",
+      "option_type": "string",
+      "default": null
+    }
+  ],
+  "BuildOptionUi": [
+    {
+      "control_type": "slider",
+      "display_name": "Duration"
+    },
+    {
+      "control_type": "toggle",
+      "hidden_from": [
+        "operator"
+      ]
+    },
+    {}
+  ],
+  "BuildIoConfiguration": [
+    {
+      "format": "multi-file",
+      "multi_file": {
+        "input_path": "inputs",
+        "output_configuration": {
+          "metrics_path": "outputs/metrics.json",
+          "assets_path": "outputs/assets.json",
+          "solutions_path": "outputs/solutions"
+        }
+      }
+    },
+    {
+      "format": "json"
+    }
+  ],
+  "BuildMultiFile": [
+    {
+      "input_path": "inputs",
+      "output_configuration": {
+        "metrics_path": "outputs/metrics.json",
+        "assets_path": "outputs/assets.json",
+        "solutions_path": "outputs/solutions"
+      }
+    },
+    {}
+  ],
+  "BuildMultiFileOutput": [
+    {
+      "metrics_path": "outputs/metrics.json",
+      "assets_path": "outputs/assets.json",
+      "solutions_path": "outputs/solutions"
+    },
+    {}
+  ]
+}
