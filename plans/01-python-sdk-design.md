@@ -248,7 +248,7 @@ Rules:
 | Python | Rust |
 | --- | --- |
 | `Client(base_url, bearer_token=None, user_agent=None, headers=None, timeout=None, connect_timeout=None, read_timeout=None, retry=None)` | `Client::builder(url)…build()` |
-| `RetryPolicy(max_retries=…, …)` | `RetryPolicy` builder |
+| `RetryPolicy(max_retries=None, max_transport_retries=None, backoff_factor=None, jitter=None, max_backoff=None, statuses=None, methods=None)`, `RetryPolicy.none()` | `RetryPolicy::default()` and its builder, `RetryPolicy::none()` |
 | `Platform(client, home=None, uv=None, console_url=None)` | `Platform::new(client)`, `with_home`, `with_uv`, `with_console_url` |
 | `Platform.from_profile(profile=None, home=None, env=None)` | `Config::load`, `Config::resolve`, `Resolved::client_builder(home)`, then `Platform::new`; it sets `with_home` to the same home, and `user_agent` to `fico-sdk-python/<version> fico-sdk/<rust version>` |
 | `Local(home=None, uv=None, detached=True)` | `Local::new()` or `Local::with_home`, `with_uv`, `with_executor` (§5.7) |
@@ -386,7 +386,7 @@ A local run goes on after the Python process that started it exits, as in nextmv
 | --- | --- | --- |
 | `fico_sdk.VERSION` | `env!("CARGO_PKG_VERSION")` of the bridge | This package's version, e.g. `0.1.0` |
 | `fico_sdk.RUST_SDK_VERSION` | `fico_sdk::VERSION` | The Rust SDK's version |
-| `fico_sdk.Client`, `RetryPolicy`, `Method`, `Response` | `fico_sdk::{Client, ClientBuilder, RetryPolicy, Method, Response}` | `Client.request(method, path, …)` and `get`/`post`/`put`/`patch`/`delete` return a `Response` (`status`, `url`, `headers`, `bytes`, `text()`, `json()`); `paginate(…)` returns every item. For calls the SDK doesn't model; `Paginator` and `RequestBuilder` become parameters (§6.3). |
+| `fico_sdk.Client`, `RetryPolicy`, `Method`, `Response` | `fico_sdk::{Client, ClientBuilder, RetryPolicy, Method, Response}` | `Client.request(method, path, …)` and `get`/`post`/`put`/`patch`/`delete` return a `Response` (`status`, `url`, `bytes`, `header(name)`, `text()`, `json()`: Rust's `Response` has `header`, not a header map); `paginate(…)` returns every item. For calls the SDK doesn't model; `Paginator` and `RequestBuilder` become parameters (§6.3). |
 | `fico_sdk.config` | `fico_sdk::config` | `home_dir()`, `Config` (a model, with `load`, `save`, `set_profile`, `delete_profile`, `set_endpoint_oidc`, `endpoint_oidc`, `masked`, `resolve`), `Env.from_process()`, `Resolved`, `create_profile`, `get_profile`, `list_profiles`, `delete_profile`, `mask_api_key`, `email_domain`, and the constants |
 | `fico_sdk.auth` | `fico_sdk::auth` | `sessions`, `login` (returns a `PendingLogin`, whose `complete()` waits for the browser), `login_profiles`, `logout`, `logout_profiles`, `ensure_token`, `list_teams` (with a `Client`), `resolve_team`, `sso_provider`, `LoginOptions`, and the constants. `ProfileProvider` is what `fico_sdk.mcp` serves with, not a Python type (§6.3) |
 | `fico_sdk.cache` | `fico_sdk::cache` | `info(home=None)`, `clear(home=None)` |
@@ -496,7 +496,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 | `auth::{sessions, login, ensure_token, logout, list_teams, resolve_team, sso_provider, login_profiles, logout_profiles, Session, LoginOptions, PendingLogin, LoggedIn, Team, SessionLogin, SessionLogout}`, the constants | `fico_sdk.auth` (§5.8). `PendingLogin.complete()` blocks until the browser calls back. `SessionLogin` and `SessionLogout` are discriminated unions whose `Failed` variant holds the `FicoError` | Auth |
 | `cache::{info, clear, CacheInfo, CachedDependency, CacheCleared}` | `fico_sdk.cache` | Cache and uv |
 | `uv::{install, path, UvInstalled, UV_VERSION, UV_ENV}` | `fico_sdk.uv` | Cache and uv |
-| `Client`, `ClientBuilder`, `RequestBuilder`, `Response`, `Paginator`, `RetryPolicy`, `Method`, `TokenSource` | `fico_sdk.Client`, `Response`, `RetryPolicy`, `Method` (§5.8). `ClientBuilder` is the constructor, and `RequestBuilder` and `Paginator` are `Client.request()`'s parameters (`query`, `json`, `body`, `headers`, `no_auth`, `timeout`, `read_timeout`, `retry`) and `Client.paginate()`'s (`items_key`, `max_pages`). `TokenSource` is not exposed (§14) | HTTP client |
+| `Client`, `ClientBuilder`, `RequestBuilder`, `Response`, `Paginator`, `RetryPolicy`, `Method`, `TokenSource` | `fico_sdk.Client`, `Response`, `RetryPolicy`, `Method` (§5.8). `ClientBuilder` is the constructor, and `RequestBuilder` and `Paginator` are `Client.request()`'s parameters (`query`, `json`, `body`, `headers`, `bearer_token`, `no_auth`, `timeout`, `read_timeout`, `retry`) and `Client.paginate()`'s (the same but `json` and `body`, then `items_key` and `max_pages`). A `headers` value of `None` is `remove_header`, and `retry=RetryPolicy.none()` is `no_retry()`. `TokenSource` is not exposed (§14) | HTTP client |
 | `Error`, `ProfileProblem`, `Result` | `fico_sdk.errors` (§5.5) | Full scaffolding |
 | `VERSION` | `fico_sdk.RUST_SDK_VERSION`; `fico_sdk.VERSION` is this package's (§5.8) | Full scaffolding |
 | `decision::platform::{DEFAULT_ENVIRONMENT_ID, LATEST_ENVIRONMENT_ID}` | Constants of `fico_sdk.decision` | Environments |
@@ -514,6 +514,8 @@ Each item here has its reason.
 - `BoxFuture`: a Rust type alias.
 - `Paginator::next`: `Client.paginate()` returns every item, as `collect` does.
 - `Response::into_bytes`: `Response.bytes` holds them.
+- `RequestBuilder::send_json`: `Client.request(…).json()` reads the same JSON.
+- `RequestBuilder::remove_header` and `no_retry`: a `headers` value of `None`, and `retry=RetryPolicy.none()`.
 - `Local::with_executor`: `Local(detached=…)` sets it to this package's executor (§5.7).
 - `RunSyncOutcome`: it only appears flattened into `RunSyncResult`, whose Python union has one model per outcome, with the run's ID (§5.4).
 - `impl From<ContentFormat> for Format`: Python builds `Format(format_input=FormatInput(input_type=…))`.
@@ -858,7 +860,15 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Cache and uv** (Wave 3): To do.
 
-* **HTTP client** (Wave 3): To do.
+* **HTTP client** (Wave 3): ✅ Done ([#16](https://github.com/fico-dev/python-sdk/pull/16)). As built:
+    - **Python:** `Client`, `Response`, `RetryPolicy` and `Method` are in `http.py`, and `fico_sdk` re-exports them. `Client` wraps `_core.Client`, `RetryPolicy` `_core.RetryPolicy` and `Response` `_core.Response`, three frozen `#[pyclass]`es around the Rust types; `Method` is a `StrEnum` whose values are Rust's `Display` names (`GET`).
+    - **Bindings:** `src/http.rs` has `Client(…)` and `with_bearer_token`, `RetryPolicy(…)` and `none()`, `Response`'s accessors, `client_request` and `client_paginate`. Each calls the builder method of every argument that is set, in the order of the arguments, and leaves the Rust default for the others, so Python holds no default of its own. Times are `float` seconds, read with `Duration::try_from_secs_f64`, so a negative or non-finite one is a `ValueError`. `query` and `json` cross as JSON bytes (D4), `body` as `bytes`, and headers as `(name, value)` pairs.
+    - **`Response`:** `header(name)` instead of the `headers` of §5.8, since Rust's `Response` exposes only `header`. `status`, `url` and `bytes` are read once, as attributes; `text()` and `json()` call Rust, so a body that isn't UTF-8 or JSON is a `DecodeError`, and an empty one reads as `None`. `json()` and a request's `json` cross as the JSON text itself (`serde_json`'s `raw_value`), so the order of the keys and the integers are kept; `paginate`'s items are read as `Value` inside the Rust SDK, so they are not. Its `repr` shows the status only: a URL's query can hold a presigned URL's credentials.
+    - **Parity (R3):** `request` and the verbs also take `bearer_token` (`RequestBuilder::bearer_token`); a `headers` value of `None` removes the header, client defaults such as `User-Agent` included (`remove_header`); `retry=RetryPolicy.none()` stands for `no_retry()` (§6.3). Options apply in parameter order, as a builder chain would: `body` replaces `json`, and `no_auth` overrides `bearer_token`. Every verb takes every option of `request`.
+    - **`paginate`:** always a `GET`, with `request`'s options but `json` and `body`, then `items_key` and `max_pages`; it returns the items as free JSON.
+    - **`RetryPolicy`:** `==` is Rust's `PartialEq`, and `repr` shows the arguments that were set, since Rust has no getters.
+    - **Tests:** `tests/test_http.py`. The mock server's `Response` has a `delay`, for the time limits' tests.
+    - **Pin:** still `fico-sdk` 0.0.2: 0.0.3 changes nothing in the HTTP transport, and the PR that moves the pin handles its other changes.
 
 * **MCP server and tool catalog** (Wave 3): To do.
 
