@@ -863,6 +863,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **`last_used_at`** is a `str`, not a `datetime` (§5.4): Rust reads a key that an entry's `cache_info.json` lacks as empty, and a `datetime` would make `cache.info()` fail on that entry.
     - **`FICO_UV`:** `uv.install` and `uv.path` ignore it, as the Rust SDK's do: only `Platform` and `Local` read it, when they pick the `uv` to run. `install` downloads unless `<home>/bin/uv-<UV_VERSION>/uv` (`uv.exe` on Windows) exists, so the tests put a binary there, and never download.
     - **Examples** run as doctests over a `tempfile.TemporaryDirectory()` home; `install`'s is skipped, since it downloads.
+    - **Drift:** the round-trip samples are in `tests/drift/samples/cache.json` and `uv.json`, with one-segment paths, which read and write the same on every OS.
     - **No re-export:** `fico_sdk/__init__.py` is unchanged; users import `from fico_sdk import cache, uv`. The bindings and `_core.pyi` were the scaffold's, unchanged.
 
 * **HTTP client** (Wave 3): ✅ Done ([#16](https://github.com/fico-dev/python-sdk/pull/16)). As built:
