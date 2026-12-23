@@ -1,0 +1,45 @@
+{
+  "CacheInfo": [
+    {
+      "path": "deps",
+      "num_dependencies": 2,
+      "total_size_bytes": 4096,
+      "dependencies": [
+        {
+          "key": "key-newer",
+          "name": "example-newer",
+          "version": "1.2.3",
+          "python_version": "3.11",
+          "platform": "x86_64-manylinux_2_28",
+          "last_used_at": "2026-01-03T00:00:00.000000Z",
+          "size_bytes": 2048
+        }
+      ]
+    },
+    { "path": "deps", "num_dependencies": 0, "total_size_bytes": 0, "dependencies": [] }
+  ],
+  "CachedDependency": [
+    {
+      "key": "key-older",
+      "name": "example-older",
+      "version": "0.4.0",
+      "python_version": "3.14",
+      "platform": "aarch64-apple-darwin",
+      "last_used_at": "2026-01-02T00:00:00.000000Z",
+      "size_bytes": 1024
+    },
+    {
+      "key": "key-empty",
+      "name": "",
+      "version": "",
+      "python_version": "",
+      "platform": "",
+      "last_used_at": "",
+      "size_bytes": 0
+    }
+  ],
+  "CacheCleared": [
+    { "deleted_dependencies": 3, "deleted_bytes": 6144 },
+    { "deleted_dependencies": 0, "deleted_bytes": 0 }
+  ]
+}
