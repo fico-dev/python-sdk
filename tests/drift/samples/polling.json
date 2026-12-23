@@ -1,0 +1,15 @@
+{
+  "PollingOptions": [
+    {
+      "backoff": 0.5,
+      "delay": 2.0,
+      "initial_delay": 0.0,
+      "max_delay": 30.0,
+      "max_duration": 600.0,
+      "max_tries": 50,
+      "jitter": 0.0
+    },
+    {},
+    { "max_tries": 3, "max_duration": null }
+  ]
+}
