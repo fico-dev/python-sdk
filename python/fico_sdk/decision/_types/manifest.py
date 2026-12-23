@@ -2,8 +2,10 @@
 The manifest models of `fico_sdk.decision`, from the Rust SDK's `decision/types/manifest.rs`.
 
 A workspace's manifest, `workspace.yaml`, says how to build, push and run it. Users write manifests, so these
-models are mutable and take the Rust SDK's defaults, and their enums read strictly. Fields use the YAML keys:
-a field that the Rust SDK renames reads both names and writes the YAML one, e.g. `manifest_type` as `type`.
+models are mutable and take the Rust SDK's defaults. Fields use the YAML keys: a field that the Rust SDK renames
+reads both names and writes the YAML one, e.g. `manifest_type` as `type`. `ControlType` and `ManifestOptionType`
+read a value they don't know as `UNKNOWN`, as a build's options need, but a manifest can't use it: the Rust SDK
+refuses it in a file and in `write`.
 
 - `Manifest`: a workspace's manifest.
 - `ManifestType`, `ManifestRuntime` and `ManifestPythonArch`: its type, runtime image and CPU architecture.
@@ -20,7 +22,7 @@ from typing import Any, TypeAlias
 
 from pydantic import AliasChoices, Field
 
-from fico_sdk._models import FicoModel
+from fico_sdk._models import FicoModel, OrUnknown
 from fico_sdk.decision._types.account import AccountMemberRole
 from fico_sdk.decision._types.run import ContentFormat
 
@@ -143,7 +145,7 @@ class ManifestPythonArch(StrEnum):
     """64-bit x86."""
 
 
-class ControlType(StrEnum):
+class ControlType(OrUnknown):
     """
     Console control that edits an option.
 
@@ -185,7 +187,7 @@ class ControlType(StrEnum):
     """A value this version of the SDK does not know, read from a build's options. A manifest can't use it."""
 
 
-class ManifestOptionType(StrEnum):
+class ManifestOptionType(OrUnknown):
     """
     Type of an option's value.
 
