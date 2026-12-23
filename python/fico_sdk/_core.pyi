@@ -13,10 +13,17 @@ from typing import Final, Protocol, Self, final, type_check_only
 from _typeshed import StrPath
 
 __all__ = [
+    "ACCOUNT_HEADER",
+    "API_KEY_ENV",
     "Client",
+    "DEFAULT_ENDPOINT",
     "DEFAULT_ENVIRONMENT_ID",
+    "DEFAULT_SESSION",
+    "ENDPOINT_ENV",
+    "HOME_ENV",
     "LATEST_ENVIRONMENT_ID",
     "Local",
+    "PROFILE_ENV",
     "Platform",
     "RUST_SDK_VERSION",
     "Response",
@@ -30,6 +37,23 @@ __all__ = [
     "cache_info",
     "client_paginate",
     "client_request",
+    "config_config_delete_profile",
+    "config_config_endpoint_oidc",
+    "config_config_load",
+    "config_config_masked",
+    "config_config_path",
+    "config_config_resolve",
+    "config_config_save",
+    "config_config_set_endpoint_oidc",
+    "config_config_set_profile",
+    "config_create_profile",
+    "config_delete_profile",
+    "config_email_domain",
+    "config_env_from_process",
+    "config_get_profile",
+    "config_home_dir",
+    "config_list_profiles",
+    "config_mask_api_key",
     "experiment_status_is_terminal",
     "integration_without_provider_config",
     "local_clone_run",
@@ -834,7 +858,65 @@ def experiment_status_is_terminal(status: str) -> bool: ...
 
 # config.rs
 
-def platform_from_profile(profile: str | None, home: StrPath | None) -> None: ...
+DEFAULT_ENDPOINT: Final[str | None]
+"""The default platform endpoint, or `None` when there is none."""
+
+ACCOUNT_HEADER: Final[str]
+"""The header that carries a PKCE profile's team ID."""
+
+DEFAULT_SESSION: Final[str]
+"""The session of PKCE profiles that set none."""
+
+HOME_ENV: Final[str]
+"""The environment variable with the FICO home."""
+
+PROFILE_ENV: Final[str]
+"""The environment variable with a profile name."""
+
+ENDPOINT_ENV: Final[str]
+"""The environment variable with an endpoint."""
+
+API_KEY_ENV: Final[str]
+"""The environment variable with an API key."""
+
+def config_home_dir() -> Path: ...
+def config_env_from_process() -> tuple[str | None, str | None, str | None]: ...
+def config_config_path(home: StrPath | None) -> Path: ...
+def config_config_load(home: StrPath | None) -> bytes: ...
+def config_config_save(config: bytes, home: StrPath | None) -> None: ...
+def config_config_masked(config: bytes) -> bytes: ...
+def config_config_set_profile(config: bytes, name: str, profile: bytes, make_default: bool) -> tuple[bytes, bytes]: ...
+def config_config_delete_profile(config: bytes, name: str, new_default: str | None) -> tuple[bytes, bytes]: ...
+def config_config_set_endpoint_oidc(config: bytes, endpoint: str, oidc: bytes) -> tuple[bytes, bool]: ...
+def config_config_endpoint_oidc(config: bytes, endpoint: str) -> bytes | None: ...
+def config_config_resolve(
+    config: bytes,
+    profile: str | None,
+    env_profile: str | None,
+    env_endpoint: str | None,
+    env_api_key: str | None,
+) -> bytes | None: ...
+def config_mask_api_key(api_key: str) -> str: ...
+def config_email_domain(email: str) -> str | None: ...
+def config_get_profile(home: StrPath | None, name: str) -> bytes: ...
+def config_list_profiles(home: StrPath | None) -> bytes: ...
+def config_create_profile(
+    home: StrPath | None,
+    name: str,
+    api_key: str,
+    endpoint: str | None,
+    make_default: bool,
+) -> tuple[bytes, BaseException | None]: ...
+def config_delete_profile(
+    home: StrPath | None, name: str, new_default: str | None
+) -> tuple[bytes, BaseException | None]: ...
+def platform_from_profile(
+    profile: str | None,
+    home: StrPath | None,
+    env_profile: str | None,
+    env_endpoint: str | None,
+    env_api_key: str | None,
+) -> Platform: ...
 
 # auth.rs
 

@@ -1,0 +1,6 @@
+{
+  "Team": [
+    { "id": "team-42", "name": "Routing", "role": "admin", "pending_invite": true },
+    { "id": "team-7", "name": "Ops" }
+  ]
+}
