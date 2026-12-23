@@ -306,9 +306,11 @@ def test_max_backoff_stops_a_longer_wait_that_the_server_asks_for(server: MockSe
 
 def test_backoff_factor_sets_the_wait_before_a_retry(server: MockServer) -> None:
     server.respond(Answer(503), Answer.json({}))
-    started = time.monotonic()
+    # `perf_counter`, not `monotonic`: before Python 3.13, Windows' `monotonic` ticks every 15.6 ms, so it can measure
+    # the 0.3 s wait as 0.297 s.
+    started = time.perf_counter()
     client(server, retry=RetryPolicy(backoff_factor=0.3, jitter=0)).get(path="/v1/things")
-    assert time.monotonic() - started >= 0.3
+    assert time.perf_counter() - started >= 0.3
 
 
 @pytest.mark.parametrize(
