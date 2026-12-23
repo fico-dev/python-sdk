@@ -1,0 +1,38 @@
+{
+  "Config": [
+    {
+      "default_profile": "dev",
+      "profiles": {
+        "dev": { "auth_type": "api_key", "endpoint": "https://api.example.com", "api_key": "test-key-5a7b9c1d" },
+        "sso": { "auth_type": "pkce", "auth_session": "sso" }
+      },
+      "endpoints": {
+        "https://api.example.com": {
+          "oidc_discovery_url": "https://auth.example.com/.well-known/openid-configuration",
+          "client_id": "cli-public"
+        }
+      }
+    },
+    {}
+  ],
+  "Profile": [
+    { "auth_type": "api_key", "endpoint": "https://api.example.com", "api_key": "test-key-5a7b9c1d" },
+    { "auth_type": "api_key", "api_key": "test-key-0e2f4a6b" },
+    {
+      "auth_type": "pkce",
+      "endpoint": "https://api.example.com",
+      "auth_session": "work",
+      "team_id": "team-42",
+      "sso_domain": "example.com"
+    },
+    { "auth_type": "pkce" }
+  ],
+  "EndpointOidc": [
+    {
+      "oidc_discovery_url": "https://auth.example.com/.well-known/openid-configuration",
+      "client_id": "cli-public",
+      "callback_port": 8085
+    },
+    { "oidc_discovery_url": "https://auth.example.com/.well-known/openid-configuration", "client_id": "cli-public" }
+  ]
+}
