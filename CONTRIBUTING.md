@@ -62,7 +62,9 @@ changes to Python files need no rebuild, since the install is editable.
 
 `just develop` builds the bridge with its `testing` feature, which adds
 `fico_sdk._core._testing`: the helpers that the bridge's tests call, such as a
-panic and a callback emitter. `just build` and the wheels leave it out.
+panic and a callback emitter, and the Rust types' JSON Schemas and round trips
+that the drift tests in `tests/drift/` compare with the models. `just build`
+and the wheels leave it out.
 
 ## Common tasks
 

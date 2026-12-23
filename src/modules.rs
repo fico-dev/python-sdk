@@ -69,8 +69,11 @@ fn integration_without_provider_config<'py>(
 
 /// `RunStatus::is_terminal`: whether a run with `status` is done.
 #[pyfunction]
-fn run_status_is_terminal(status: &Bound<'_, PyAny>) -> PyResult<bool> {
-    let status: RunStatus = convert::arg(status, "status")?;
+fn run_status_is_terminal(status: String) -> PyResult<bool> {
+    // As the Rust SDK reads a response's status: a value that `RunStatus`
+    // doesn't read is `Unknown`, which is `skip_deserializing` itself.
+    let status =
+        serde_json::from_value(serde_json::Value::String(status)).unwrap_or(RunStatus::Unknown);
     runtime::call_sync(|| status.is_terminal())
 }
 

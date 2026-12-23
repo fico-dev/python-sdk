@@ -21,13 +21,13 @@ from support import platform
 SAMPLES = Path(__file__).parent / "drift" / "samples"
 
 
-def sample(type_name: str) -> dict[str, Any]:
-    """Return the round-trip sample of the Rust type `type_name`, the JSON that the Rust SDK emits for it."""
-    value: dict[str, Any] = json.loads((SAMPLES / f"{type_name}.json").read_text())
+def sample(rust_file: str, type_name: str) -> dict[str, Any]:
+    """Return the first drift sample of the Rust type `type_name`, of `rust_file`: the JSON that the Rust SDK emits."""
+    value: dict[str, Any] = json.loads((SAMPLES / f"{rust_file}.json").read_text(encoding="utf-8"))[type_name][0]
     return value
 
 
-BUILD = sample("Build")
+BUILD = sample("build", "Build")
 """A build, as the Rust SDK emits it."""
 
 NOT_FOUND = Response(404, b"version not found")

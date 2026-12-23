@@ -1,11 +1,11 @@
 """The workspace models of `fico_sdk.decision`, from the Rust SDK's `decision/types/workspace.rs`."""
 
+import operator
 from datetime import datetime
-from enum import StrEnum
 
 from pydantic import AliasChoices, ConfigDict, Field
 
-from fico_sdk._models import FicoModel
+from fico_sdk._models import FicoModel, OrUnknown
 from fico_sdk.decision._types.build import BuildExecutable
 
 __all__ = ["Workspace", "WorkspaceLink", "WorkspaceSettings", "WorkspaceType"]
@@ -14,7 +14,7 @@ __all__ = ["Workspace", "WorkspaceLink", "WorkspaceSettings", "WorkspaceType"]
 # it: a forward reference leaves the signature empty until the model's first use.
 
 
-class WorkspaceType(StrEnum):
+class WorkspaceType(OrUnknown):
     """
     Kind of workspace.
 
@@ -33,7 +33,8 @@ class WorkspaceType(StrEnum):
     PIPELINE : str
         A pipeline workspace.
     UNKNOWN : str
-        A value this version of the SDK does not know.
+        A value this version of the SDK does not know, read from a response
+        field. Requests can't use it.
     """
 
     CUSTOM = "custom"
@@ -43,7 +44,7 @@ class WorkspaceType(StrEnum):
     PIPELINE = "pipeline"
     """A pipeline workspace."""
     UNKNOWN = "unknown"
-    """A value this version of the SDK does not know."""
+    """A value this version of the SDK does not know, read from a response field. Requests can't use it."""
 
 
 class WorkspaceLink(FicoModel):
@@ -82,7 +83,7 @@ class WorkspaceLink(FicoModel):
     """Where the link goes: a URL of at most 2,048 characters."""
     description: str = ""
     """Description of the link, at most 256 characters."""
-    tags: list[str] = Field(default=[], exclude_if=lambda tags: not tags)
+    tags: list[str] = Field(default=[], exclude_if=operator.not_)
     """Tags of the link: at most 10, each 1 to 64 characters. Left out of the JSON when empty, as the Rust SDK does."""
 
 

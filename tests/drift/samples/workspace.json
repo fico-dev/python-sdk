@@ -1,0 +1,83 @@
+{
+  "Workspace": [
+    {
+      "id": "routing",
+      "name": "Routing",
+      "description": "Plans delivery routes.",
+      "type": "custom",
+      "default_instance": "prod",
+      "default_experiment_instance": "staging",
+      "subscription_id": "",
+      "locked": false,
+      "active_executable": {
+        "id": "exec-7",
+        "user_email": "dev@example.com",
+        "uploaded_at": "2026-10-01T11:58:00Z",
+        "requirements": {
+          "executable_type": "python",
+          "runtime": "ghcr.io/nextmv-io/runtime/python:3.11",
+          "io_configuration": {
+            "format": "json"
+          }
+        }
+      },
+      "settings": {
+        "links": [
+          {
+            "label": "Docs",
+            "url": "https://example.com/docs",
+            "description": "",
+            "tags": [
+              "docs"
+            ]
+          }
+        ]
+      },
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-02T08:30:00Z"
+    },
+    {
+      "id": "scheduling",
+      "locked": true,
+      "deletion_status": "App deletion in progress"
+    },
+    {
+      "id": "routing"
+    }
+  ],
+  "WorkspaceSettings": [
+    {
+      "links": [
+        {
+          "label": "Docs",
+          "url": "https://example.com/docs",
+          "description": "",
+          "tags": [
+            "docs"
+          ]
+        }
+      ]
+    },
+    {
+      "links": []
+    },
+    {}
+  ],
+  "WorkspaceLink": [
+    {
+      "label": "Docs",
+      "url": "https://example.com/docs",
+      "description": "",
+      "tags": [
+        "docs"
+      ]
+    },
+    {
+      "label": "Board",
+      "url": "https://example.com/board",
+      "description": "Planning board.",
+      "tags": []
+    },
+    {}
+  ]
+}

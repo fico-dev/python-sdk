@@ -22,13 +22,13 @@ from support import platform
 SAMPLES = Path(__file__).parent / "drift" / "samples"
 
 
-def sample(type_name: str) -> dict[str, Any]:
-    """Return the round-trip sample of the Rust type `type_name`, the JSON that the Rust SDK emits for it."""
-    value: dict[str, Any] = json.loads((SAMPLES / f"{type_name}.json").read_text())
+def sample(rust_file: str, type_name: str) -> dict[str, Any]:
+    """Return the first drift sample of the Rust type `type_name`, of `rust_file`: the JSON that the Rust SDK emits."""
+    value: dict[str, Any] = json.loads((SAMPLES / f"{rust_file}.json").read_text(encoding="utf-8"))[type_name][0]
     return value
 
 
-WORKSPACE = sample("Workspace")
+WORKSPACE = sample("workspace", "Workspace")
 """A workspace, as the Rust SDK emits it."""
 
 FAST = PollingOptions(initial_delay=0, delay=0.01, backoff=0, jitter=0, max_delay=0.01, max_tries=5)
