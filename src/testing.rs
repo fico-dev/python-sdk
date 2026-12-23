@@ -3,7 +3,7 @@
 //!
 //! No scaffold call panics on purpose, and every callback binding is still a
 //! stub, so these reach the panic, callback and wait paths of `runtime.rs`
-//! directly.
+//! directly, and the `ToolError`s that no catalog tool raises on purpose.
 //!
 //! `schema` and `round_trip` serve the drift tests (`tests/drift/`), which
 //! compare each Python model with its Rust type, by the type's name.
@@ -11,6 +11,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use fico_sdk::tool::ToolError;
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -21,6 +22,7 @@ use crate::add_functions;
 use crate::callback;
 use crate::convert;
 use crate::runtime;
+use crate::tool;
 
 /// How many `emit` calls were dropped before they sent every event.
 static EMITS_CANCELLED: AtomicU64 = AtomicU64::new(0);
@@ -79,6 +81,19 @@ fn emits_cancelled() -> u64 {
 #[pyfunction]
 fn wakeups() -> u64 {
     runtime::WAKEUPS.load(Ordering::SeqCst)
+}
+
+/// Raises the exception for a `ToolError` of `kind`, `invalid_arguments` or
+/// `panicked`, holding `message`, as `Tool.call` raises it: no catalog tool
+/// panics on purpose.
+#[pyfunction]
+fn tool_error(py: Python<'_>, kind: &str, message: String) -> PyResult<()> {
+    let error = match kind {
+        "invalid_arguments" => ToolError::InvalidArguments(message),
+        "panicked" => ToolError::Panicked(message),
+        other => return Err(PyValueError::new_err(format!("unknown kind `{other}`"))),
+    };
+    Err(tool::to_py(py, error))
 }
 
 /// Declares `schema_of` and `round_trip_of` over the Rust types that the
@@ -244,6 +259,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
         emit,
         emits_cancelled,
         wakeups,
+        tool_error,
         schema,
         round_trip
     )?;
