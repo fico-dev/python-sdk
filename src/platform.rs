@@ -73,7 +73,7 @@ impl FromPyObject<'_, '_> for PlatformArg {
 // acceptance.rs
 
 bind!(platform platform_create_acceptance = create_acceptance(workspace_id: String) {
-    AcceptanceCreateParams { acceptance_id, name, description, baseline_environment_id, candidate_environment_id, input_set_id, metrics }
+    AcceptanceCreateParams { acceptance_id, name, description, baseline_instance_id, candidate_instance_id, input_set_id, metrics }
 } -> AcceptanceTest);
 bind!(platform platform_get_acceptance = get_acceptance(workspace_id: String, acceptance_id: String) {
     AcceptanceGetParams { polling }
@@ -133,23 +133,10 @@ bind!(platform platform_update_ensemble = update_ensemble(workspace_id: String, 
 } -> EnsembleDefinition);
 bind!(platform platform_delete_ensemble = delete_ensemble(workspace_id: String, ensemble_id: String) -> ());
 
-// environment.rs
-
-bind!(platform platform_create_environment = create_environment(workspace_id: String, build_id: String) {
-    EnvironmentCreateParams { environment_id, name, description, configuration, exist_ok }
-} -> Environment);
-bind!(platform platform_get_environment = get_environment(workspace_id: String, environment_id: String) -> Environment);
-bind!(platform platform_environment_exists = environment_exists(workspace_id: String, environment_id: String) -> bool);
-bind!(platform platform_list_environments = list_environments(workspace_id: String) -> Vec<Environment>);
-bind!(platform platform_update_environment = update_environment(workspace_id: String, environment_id: String) {
-    EnvironmentUpdateParams { name, description, build_id, configuration, locked }
-} -> Environment);
-bind!(platform platform_delete_environment = delete_environment(workspace_id: String, environment_id: String) -> ());
-
 // input_set.rs
 
 bind!(platform platform_create_input_set = create_input_set(workspace_id: String) {
-    InputSetCreateParams { input_set_id, name, description, environment_id, start_time, end_time, maximum_runs, run_ids, inputs }
+    InputSetCreateParams { input_set_id, name, description, instance_id, start_time, end_time, maximum_runs, run_ids, inputs }
 } -> InputSet);
 bind!(platform platform_get_input_set = get_input_set(workspace_id: String, input_set_id: String) -> InputSet);
 bind!(platform platform_list_input_sets = list_input_sets(workspace_id: String) -> Vec<InputSet>);
@@ -159,6 +146,19 @@ bind!(platform platform_update_input_set = update_input_set(workspace_id: String
 bind!(platform platform_delete_input_set = delete_input_set(workspace_id: String, input_set_id: String) {
     InputSetDeleteParams { polling }
 } -> ());
+
+// instance.rs
+
+bind!(platform platform_create_instance = create_instance(workspace_id: String, build_id: String) {
+    InstanceCreateParams { instance_id, name, description, configuration, exist_ok }
+} -> Instance);
+bind!(platform platform_get_instance = get_instance(workspace_id: String, instance_id: String) -> Instance);
+bind!(platform platform_instance_exists = instance_exists(workspace_id: String, instance_id: String) -> bool);
+bind!(platform platform_list_instances = list_instances(workspace_id: String) -> Vec<Instance>);
+bind!(platform platform_update_instance = update_instance(workspace_id: String, instance_id: String) {
+    InstanceUpdateParams { name, description, build_id, configuration, locked }
+} -> Instance);
+bind!(platform platform_delete_instance = delete_instance(workspace_id: String, instance_id: String) -> ());
 
 // integration.rs
 
@@ -209,16 +209,16 @@ bind!(platform platform_delete_run = delete_run(workspace_id: String, run_id: St
     RunDeleteParams { polling }
 } -> ());
 bind!(platform platform_create_run = create_run(workspace_id: String) {
-    RunCreateParams { input, input_file, input_dir, managed_input_id, upload_id, environment_id, name, description, options, configuration }
+    RunCreateParams { input, input_file, input_dir, managed_input_id, upload_id, instance_id, name, description, options, configuration }
 } -> RunCreated);
 bind!(platform platform_clone_run = clone_run(workspace_id: String, run_id: String) {
-    RunCloneParams { input, input_file, input_dir, managed_input_id, upload_id, environment_id, name, description, options, configuration }
+    RunCloneParams { input, input_file, input_dir, managed_input_id, upload_id, instance_id, name, description, options, configuration }
 } -> RunCreated);
 bind!(platform platform_compare_runs = compare_runs(workspace_id: String) {
     RunCompareParams { run_ids }
 } -> RunComparison);
 bind!(platform platform_track_run = track_run(workspace_id: String) {
-    RunTrackParams { tracked_run, environment_id, content_format }
+    RunTrackParams { tracked_run, instance_id, content_format }
 } -> RunCreated);
 
 // run_asset.rs
@@ -317,13 +317,13 @@ bind!(platform platform_create_upload = create_upload(workspace_id: String) -> U
 // workspace.rs
 
 bind!(platform platform_create_workspace = create_workspace() {
-    WorkspaceCreateParams { workspace_id, name, description, is_workflow, default_environment_id, default_experiment_environment, exist_ok }
+    WorkspaceCreateParams { workspace_id, name, description, is_workflow, default_instance_id, default_experiment_instance, exist_ok }
 } -> Workspace);
 bind!(platform platform_get_workspace = get_workspace(workspace_id: String) -> Workspace);
 bind!(platform platform_workspace_exists = workspace_exists(workspace_id: String) -> bool);
 bind!(platform platform_list_workspaces = list_workspaces() -> Vec<Workspace>);
 bind!(platform platform_update_workspace = update_workspace(workspace_id: String) {
-    WorkspaceUpdateParams { name, description, default_environment_id, default_experiment_environment, settings, locked }
+    WorkspaceUpdateParams { name, description, default_instance_id, default_experiment_instance, settings, locked }
 } -> Workspace);
 bind!(platform platform_delete_workspace = delete_workspace(workspace_id: String) {
     WorkspaceDeleteParams { polling }
@@ -332,8 +332,8 @@ bind!(platform platform_delete_workspace = delete_workspace(workspace_id: String
 /// Registers `Platform`, its constants and every binding of this file.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyPlatform>()?;
-    module.add("DEFAULT_ENVIRONMENT_ID", DEFAULT_ENVIRONMENT_ID)?;
-    module.add("LATEST_ENVIRONMENT_ID", LATEST_ENVIRONMENT_ID)?;
+    module.add("DEFAULT_INSTANCE_ID", DEFAULT_INSTANCE_ID)?;
+    module.add("LATEST_INSTANCE_ID", LATEST_INSTANCE_ID)?;
     add_functions!(
         module,
         platform_create_acceptance,
@@ -359,17 +359,17 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
         platform_list_ensembles,
         platform_update_ensemble,
         platform_delete_ensemble,
-        platform_create_environment,
-        platform_get_environment,
-        platform_environment_exists,
-        platform_list_environments,
-        platform_update_environment,
-        platform_delete_environment,
         platform_create_input_set,
         platform_get_input_set,
         platform_list_input_sets,
         platform_update_input_set,
         platform_delete_input_set,
+        platform_create_instance,
+        platform_get_instance,
+        platform_instance_exists,
+        platform_list_instances,
+        platform_update_instance,
+        platform_delete_instance,
         platform_create_integration,
         platform_get_integration,
         platform_integration_exists,
