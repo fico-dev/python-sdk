@@ -306,6 +306,7 @@ Rules:
 - **Field types.** RFC 3339 strings are `datetime` (Rust keeps them as text; Pydantic parses them, and drops digits past microseconds), except `fico_sdk.cache.CachedDependency.last_used_at`, a `str` as in Rust, since a cache entry's description may lack it, which Rust reads as empty (§15). `PathBuf` is `Path`. `serde_json::Value` is `Any`, and a JSON object `dict[str, Any]`. Rust's non-finite statistics (`"nan"`, `"+inf"`, `"-inf"`) are `float`, which Pydantic reads from those strings. Integers keep their Rust range as `Annotated[int, Field(ge=0)]` for unsigned types. Numbers keep the Rust SDK's units, which the docstrings name (a run's `duration` is in milliseconds, `PollingOptions` in seconds).
 - **Secrets stay hidden.** `Secret.value`, API keys and tokens are `SecretStr` where the Rust type redacts them in `Debug`, so `repr()` never prints them. `to_dict()`, `to_json()` and the bridge still write the real value, which the Rust call needs, through a field serializer, since Pydantic masks a `SecretStr` by default.
 - **No logic.** A model never validates beyond its types, never computes a default the Rust SDK computes, and never adds a field. A Rust helper method becomes a model method that calls the bridge: `SecretsCollection.without_values()`, `Integration.without_provider_config()`, `RunStatus.is_terminal()`, `ExperimentStatus.is_terminal()`.
+- **Credentials in free JSON.** A free-JSON field that can hold credentials, which the Rust type doesn't redact, stays `Any`, not a `SecretStr`: `Integration.provider_config` is left out of `repr()` (`Field(repr=False)`), and `Integration` sets `hide_input_in_errors=True`, since a `ValidationError` prints its input otherwise. `to_dict()`, `to_json()` and the bridge still write it.
 
 **Params structs are not models.** Their fields are the method's parameters (§5.2). Where Rust has a params enum (`ProfileParams::{ApiKey, Pkce}`), Python has one function with every field and Rust's rule on which go together, enforced by the Rust call, e.g. `config.create_profile(name, api_key=None, endpoint=None, auth_session=None, …)`.
 
@@ -925,7 +926,13 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Account and SSO** (Wave 4): To do.
 
-* **Integrations** (Wave 4): To do.
+* **Integrations** (Wave 4): ✅ Done ([#30](https://github.com/fico-dev/python-sdk/pull/30)). As built:
+    - **Models:** every type of the Rust SDK's `decision/types/integration.rs`, in `_types/integration.py`. `Integration` and `IntegrationHealth` are frozen; the four enums subclass `OrUnknown`, `IntegrationHealthStatus` too, whose Rust `Unknown` is `#[serde(other)]`. `executable_types` defaults to `[]` and is always written, as in Rust.
+    - **`provider_config`** is `Any`, as Rust's `Value`. Rust's `Debug` doesn't redact it, so it is no `SecretStr`; since it can hold the provider's credentials, `repr()` leaves it out and `Integration` hides its input in validation errors (§5.4). `without_provider_config()` sends `to_json()` to the scaffold's binding.
+    - **Parameters:** required ones first (R6): `create_integration(integration_type, executable_types, provider, provider_config, integration_id=None, name=None, description=None, is_global=False, workspace_ids=(), exist_ok=False)`. `workspace_ids` is a `Sequence[str]` that defaults to `()`, Rust's empty `Vec`, since ruff's B006 refuses a `[]` default; the other lists are `Sequence`s too. Required lists and JSON are written with `pydantic_core.to_json`, which always returns bytes, as the binding's required arguments need.
+    - **`UNKNOWN` in a request** never reaches the Rust SDK's own check: serde refuses it as the bridge reads the argument, with a plain `ValueError` that names it (``invalid `provider`: unknown variant `unknown` ``), as Manifest found. The docstrings name it.
+    - **Tests:** `tests/test_decision_platform_integration.py` ports the Rust SDK's tests of these methods (not of their tools), and checks that `repr()` and validation errors never show the provider's configuration. The samples are in `tests/drift/samples/integration.json`.
+    - **Bridge and pin:** unchanged. The integration files are the same in `fico-sdk` 0.0.3, so the pin stays at 0.0.2.
 
 * **Platform runs** (Wave 4): To do.
 
