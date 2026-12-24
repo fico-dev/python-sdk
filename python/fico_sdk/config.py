@@ -45,7 +45,7 @@ Examples
 """
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any, Final, Literal, Self, TypeAlias, TypeVar
@@ -64,7 +64,6 @@ from pydantic import (
 from fico_sdk import _core
 from fico_sdk._convert import _parse, _parse_any
 from fico_sdk._models import FicoModel
-from fico_sdk.auth import Team
 from fico_sdk.errors import FicoError
 
 __all__ = [
@@ -1038,6 +1037,12 @@ class SessionUsed(FicoModel):
     """Whether the call logged in. `False` means that the session had valid tokens, refreshed if need be."""
 
 
+# `fico_sdk.auth` imports `Config`, `EndpointOidc`, `_Error` and `_dump` from this module, and this module needs its
+# `Team`, `PendingLogin` and `_login_callback`: it is imported once those are defined, so that either module can be
+# imported first.
+from fico_sdk.auth import PendingLogin, Team, _login_callback  # noqa: E402
+
+
 class ProfileCreated(FicoModel):
     """
     What `create_profile` did.
@@ -1137,53 +1142,145 @@ def home_dir() -> Path:
 
 def create_profile(
     name: str,
-    api_key: str,
+    api_key: str | None = None,
     endpoint: str | None = None,
+    auth_session: str | None = None,
+    sso_email: str | None = None,
+    oidc_discovery_url: str | None = None,
+    client_id: str | None = None,
+    team: str | None = None,
     make_default: bool = False,
     home: str | os.PathLike[str] | None = None,
+    on_login: Callable[[PendingLogin], object] | None = None,
 ) -> ProfileCreated:
     """
-    Create the API-key profile `name`, or replace the profile `name`, whatever its type, in the FICO home, and save it.
+    Create the profile `name`, or replace the profile `name`, whatever its type, in the FICO home, and save it.
 
-    The profile is checked and normalized as `Config.set_profile` does, then saved. When it replaces a PKCE profile
-    whose session no profile uses anymore, the session's tokens are deleted.
+    With `api_key`, the profile is an API-key profile: it is checked and normalized as `Config.set_profile` does, then
+    saved.
+
+    Without `api_key`, it is a PKCE profile, which goes through these steps, all before `config.yaml` is written, so a
+    failure leaves it as it was:
+
+    1. The profile, with the session and the endpoint, is checked.
+    2. The endpoint's OIDC settings are `oidc_discovery_url` and `client_id` over the stored ones (the stored
+       `callback_port` stays), or the given ones when none are stored.
+    3. The session's tokens are used, refreshed if need be; without usable ones, the session logs in: `on_login` gets
+       the `fico_sdk.auth.PendingLogin` to show or open its authorization URL, on the calling thread, and the call
+       waits for the browser. An exception that `on_login` raises stops the call, and is raised from it.
+    4. The user's teams are listed, and `team` is looked up.
+
+    Then the OIDC settings and the profile are saved in one write. When the profile replaces one whose session no
+    profile uses anymore, the session's tokens are deleted.
+
+    A caller without a team asks the user and calls again with the team, from the `ProfileError`'s
+    `problem.teams`: the tokens are kept, so the second call does not log in.
 
     Parameters
     ----------
     name : str
         Name of the profile.
-    api_key : str
-        The API key.
+    api_key : str, optional
+        The API key of an API-key profile. When `None`, the profile is a PKCE profile.
     endpoint : str, optional
         The platform endpoint, e.g. `api.example.com`. When `None`, `DEFAULT_ENDPOINT`.
+    auth_session : str, optional
+        The session whose login a PKCE profile shares; see `Config.set_profile`. When `None`, `DEFAULT_SESSION`.
+    sso_email : str, optional
+        The user's email, or just its domain, to find the SSO provider that a PKCE profile's login goes through. Only
+        the domain is stored.
+    oidc_discovery_url : str, optional
+        The URL of the identity provider's OIDC discovery document, for a PKCE profile. Replaces the stored one of the
+        endpoint, and is required when the endpoint has none.
+    client_id : str, optional
+        The OAuth2 client ID at the identity provider, for a PKCE profile. Replaces the stored one of the endpoint,
+        and is required when the endpoint has none.
+    team : str, optional
+        The name of the team a PKCE profile acts for, in any case. When `None`, the call raises a `ProfileError` with
+        `TEAM` after the login, which lists the teams to choose from.
     make_default : bool, default=False
         Whether the profile becomes the default one. The first profile always does.
     home : str or os.PathLike, optional
         The FICO home. When `None`, `home_dir()`.
+    on_login : callable, optional
+        Called with the `fico_sdk.auth.PendingLogin` of a PKCE profile's login, if it needs one, to show or open its
+        `authorization_url`. When `None`, the login waits for a browser that nobody showed the URL to, until
+        `fico_sdk.auth.BROWSER_TIMEOUT`.
 
     Returns
     -------
     ProfileCreated
-        The profile as saved, with its API key masked, and the previous session whose tokens were deleted, if any.
+        The profile as saved, with its API key masked, the session and the team of a PKCE profile, and the previous
+        session whose tokens were deleted, if any.
 
     Raises
     ------
+    ValueError
+        Before any call, if `api_key` is given with a PKCE profile's parameter: `auth_session`, `sso_email`,
+        `oidc_discovery_url`, `client_id` or `team`.
     InvalidError
-        If the name, the endpoint or the API key break the rules of `Config.set_profile`, and as `Config.load` raises
-        it.
+        If the name, the endpoint, the API key or the session break the rules of `Config.set_profile`, and as
+        `Config.load` raises it.
     ProfileError
-        With `NO_ENDPOINT` if there is no endpoint.
+        With `NO_ENDPOINT` if there is no endpoint, `NO_SESSION` if a PKCE profile on another endpoint than the default
+        one has the default session, `NO_OIDC` if the endpoint has no OIDC settings and `oidc_discovery_url` or
+        `client_id` is missing, and `TEAM` if the user has no team, `team` is `None`, or no team has that name.
+    LoginError
+        If the login fails, as `fico_sdk.auth.PendingLogin.complete` raises it.
+    WaitError
+        If the browser never calls back.
     IoError
-        If `config.yaml` cannot be read or written.
+        If `config.yaml` or the tokens cannot be read or written.
+    StatusError
+        If the identity provider or the platform answers with an error status, as for the other errors of the
+        transport (see `fico_sdk.Client`).
 
     Examples
     --------
+    An API-key profile:
+
     >>> from fico_sdk import config
     >>> created = config.create_profile(name="dev", api_key="key-1234", endpoint="api.example.com")  # doctest: +SKIP
     >>> created.profile.profile.api_key.get_secret_value()  # doctest: +SKIP
     'ke****34'
+
+    A PKCE profile, whose login opens the browser:
+
+    >>> import webbrowser
+    >>> created = config.create_profile(
+    ...     name="work",
+    ...     endpoint="api.example.com",
+    ...     auth_session="work",
+    ...     team="Routing",
+    ...     on_login=lambda login: webbrowser.open(login.authorization_url),
+    ... )  # doctest: +SKIP
+    >>> created.team.name  # doctest: +SKIP
+    'Routing'
     """
-    data, error = _core.config_create_profile(home, name, api_key, endpoint, make_default)
+    if api_key is not None:
+        pkce = {
+            "auth_session": auth_session,
+            "sso_email": sso_email,
+            "oidc_discovery_url": oidc_discovery_url,
+            "client_id": client_id,
+            "team": team,
+        }
+        given = [parameter for parameter, value in pkce.items() if value is not None]
+        if given:
+            raise ValueError(f"`api_key` makes an API-key profile, which takes no {', '.join(f'`{p}`' for p in given)}")
+    data, error = _core.config_create_profile(
+        home,
+        name,
+        api_key,
+        endpoint,
+        auth_session,
+        sso_email,
+        oidc_discovery_url,
+        client_id,
+        team,
+        make_default,
+        _login_callback(on_login),
+    )
     return _parse_with_error(ProfileCreated, data, error, "stale_session")
 
 

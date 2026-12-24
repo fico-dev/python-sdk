@@ -15,7 +15,9 @@ from _typeshed import StrPath
 __all__ = [
     "ACCOUNT_HEADER",
     "API_KEY_ENV",
+    "BROWSER_TIMEOUT",
     "Client",
+    "DEFAULT_CALLBACK_PORT",
     "DEFAULT_ENDPOINT",
     "DEFAULT_ENVIRONMENT_ID",
     "DEFAULT_SESSION",
@@ -24,15 +26,25 @@ __all__ = [
     "LATEST_ENVIRONMENT_ID",
     "Local",
     "PROFILE_ENV",
+    "PendingLogin",
     "Platform",
     "RUST_SDK_VERSION",
     "Response",
     "RetryPolicy",
+    "SCOPES",
     "Tool",
     "UV_ENV",
     "UV_VERSION",
     "VERSION",
+    "auth_ensure_token",
+    "auth_list_teams",
+    "auth_login",
+    "auth_login_profiles",
+    "auth_logout",
+    "auth_logout_profiles",
+    "auth_resolve_team",
     "auth_sessions",
+    "auth_sso_provider",
     "cache_clear",
     "cache_info",
     "client_paginate",
@@ -903,9 +915,15 @@ def config_list_profiles(home: StrPath | None) -> bytes: ...
 def config_create_profile(
     home: StrPath | None,
     name: str,
-    api_key: str,
+    api_key: str | None,
     endpoint: str | None,
+    auth_session: str | None,
+    sso_email: str | None,
+    oidc_discovery_url: str | None,
+    client_id: str | None,
+    team: str | None,
     make_default: bool,
+    on_login: Callable[[PendingLogin], object] | None,
 ) -> tuple[bytes, BaseException | None]: ...
 def config_delete_profile(
     home: StrPath | None, name: str, new_default: str | None
@@ -920,7 +938,44 @@ def platform_from_profile(
 
 # auth.rs
 
-def auth_sessions(home: StrPath | None) -> None: ...
+BROWSER_TIMEOUT: Final[float]
+"""How long a login waits for the browser, in seconds."""
+
+DEFAULT_CALLBACK_PORT: Final[int]
+"""The login's callback port when the endpoint's OIDC settings set none."""
+
+SCOPES: Final[str]
+"""The scopes a login asks for."""
+
+@final
+class PendingLogin:
+    """A `fico_sdk::auth::PendingLogin`, or the snapshot of one that `on_login` gets, which can't complete."""
+
+    @property
+    def authorization_url(self) -> str: ...
+    @property
+    def redirect_uri(self) -> str: ...
+    @property
+    def sso_lookup_failed(self) -> bool: ...
+    @property
+    def session(self) -> bytes: ...
+    def with_timeout(self, timeout: float) -> None: ...
+    def complete(self) -> bytes: ...
+
+def auth_sessions(config: bytes, profile: str | None) -> bytes: ...
+def auth_login(home: StrPath | None, session: bytes, force: bool) -> PendingLogin: ...
+def auth_ensure_token(home: StrPath | None, session: bytes) -> str: ...
+def auth_logout(home: StrPath | None, session: str) -> bool: ...
+def auth_sso_provider(endpoint: str, domain: str) -> str | None: ...
+def auth_list_teams(client: Client) -> bytes: ...
+def auth_resolve_team(teams: bytes, name: str) -> bytes: ...
+def auth_login_profiles(
+    home: StrPath | None,
+    profile: str | None,
+    force: bool,
+    on_login: Callable[[PendingLogin], object] | None,
+) -> tuple[bytes, list[BaseException | None]]: ...
+def auth_logout_profiles(home: StrPath | None, profile: str | None) -> tuple[bytes, list[BaseException | None]]: ...
 
 # logs.rs
 
