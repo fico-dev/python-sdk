@@ -919,7 +919,15 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Switchback tests** (Wave 4): To do.
 
-* **Acceptance tests** (Wave 4): To do.
+* **Acceptance tests** (Wave 4): ✅ Done ([#23](https://github.com/fico-dev/python-sdk/pull/23)). As built:
+    - **Pin:** this task moved `fico-sdk` to 0.0.3, which renames environments to instances, with the same wire JSON. The bridge's declarations, `_core.pyi`, the drift type list (`ComparisonInstance`, `Instance`, `InstanceConfiguration`), the run and workspace models and methods, and the constants (`DEFAULT_INSTANCE_ID`, `LATEST_INSTANCE_ID`, which the Full scaffolding's entry calls `*_ENVIRONMENT_ID`) follow the new names. The Instances task's stubs are `_platform/instance.py` (`InstanceMixin`) and `_types/instance.py`, with `TODO(instances)`. `SyncedRun.instance_id` and `Workspace.default_experiment_instance` lost their aliases, since their Rust names are now the wire names.
+    - **Models:** every type of `decision/types/acceptance.rs`, in `_types/acceptance.py`. Response types are frozen; `Metric`, `MetricParams` and `MetricTolerance` are mutable, with every field required, since serde requires them (as `TrackedRun.status`). `MetricToleranceType.UNDEFINED` is `""`. `results_status` reads `""` as `None` with run's `_empty_as_none`, and the counts are run's `_UnsignedInt`.
+    - **Non-finite statistics:** `_Statistic` is a `float` with a JSON-mode `PlainSerializer` that writes `"nan"`, `"+inf"` and `"-inf"`, as Rust's `non_finite` does, since Pydantic writes `null`; Pydantic reads those strings (and `"inf"`) itself. Its `WithJsonSchema` is the Rust schema's number or string. A model with `nan` is not equal to itself, so the tests compare such models through `to_dict()`.
+    - **`metric_pairs`:** `dict[str, tuple[float | None, float | None]]`. Pydantic writes a tuple's schema as `prefixItems`, which the drift reducer reads as an array of anything, so its `WithJsonSchema` is the Rust schema's array of two.
+    - **Methods:** the required `baseline_instance_id`, `candidate_instance_id`, `input_set_id` and `metrics` come first, then `acceptance_id`, `name` and `description`. `_convert._json` gained overloads, so a model or a list of models types as `bytes` for a required argument.
+    - **Unknown values:** a `Metric` with an `UNKNOWN` value reaches the Rust SDK's own check, an `InvalidError` that names the field (`metrics[0].params.operator`), since the bridge reads its arguments with `or_unknown`, unlike the tool catalog's strict arguments.
+    - **Samples:** `tests/drift/samples/acceptance.json`. The first `AcceptanceTest` is the JSON the Rust SDK emits, with its results, a `nan` statistic and a run, which leaves out a run's legacy `status` and an empty `run_type.type`; the second has the create's empty `results_status`.
+    - **No `rust_surface.toml`:** numpydoc checks the finished items as soon as their stubs' `TODO(` comments go (§10), so there was nothing to mark.
 
 * **Scenario tests** (Wave 4): To do.
 
