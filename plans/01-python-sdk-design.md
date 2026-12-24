@@ -928,7 +928,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Integrations** (Wave 4): To do.
 
-* **Platform runs** (Wave 4): ✅ Done. As built:
+* **Platform runs** (Wave 4): ✅ Done ([#33](https://github.com/fico-dev/python-sdk/pull/33)). As built:
     - **Methods:** the 19 of §6.1, in `_platform/{run,run_asset,upload,data,console}.py`, each one bridge call, as the reference slice's. The bindings were the scaffold's.
     - **Instances:** `create_run`, `clone_run` and `track_run` name the instance `instance_id`, the Rust SDK's name from 0.0.3. The bindings take their arguments by position, so the methods work with the 0.0.2 pin, whose field is `environment_id`, and after the pin moves. Docstrings say `default` and `latest` rather than naming the constants, which the pin bump renames.
     - **Arguments:** `input` is a `dict[str, Any]`, and `upload_data`'s `data` free JSON. `options` is `dict[str, str] | None`, and `None` sends `{}`, the Rust default, since ruff's B006 refuses a mutable default. `start_time` and `end_time` are `datetime | str | None`, a `datetime` sent as its `isoformat()`. `run_ids` crosses as a JSON list and `tracked_run` as its model's JSON. `upload_data(bytes=…)` sends a `bytearray`, the bridge's form for raw data (§15, Full scaffolding).
