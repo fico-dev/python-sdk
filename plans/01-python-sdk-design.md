@@ -931,7 +931,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Following run logs** (Wave 4): To do.
 
-* **Workspace push** (Wave 4): ✅ Done. As built:
+* **Workspace push** (Wave 4): ✅ Done ([#32](https://github.com/fico-dev/python-sdk/pull/32)). As built:
     - **Binding:** `src/push.rs` clones the root's `Platform`, builds `WorkspacePushParams` field by field, and runs `push_workspace` with `block_on`, or, with `progress`, on a copy whose `with_push_progress` sink sends each event as serde's JSON bytes through `block_on_events`, so the Python callback runs on the calling thread, in order. `_core.pyi` was the scaffold's. Push uses `Sink::send` and `callback::call` in every build, so they lost their `allow(dead_code)`.
     - **Method:** `push_workspace(workspace_id, src=None, manifest=None, no_cache=False, progress=None)`, last in `WorkspaceMixin`, as in Rust. `progress` is a `Callable[[PushEvent], object]`, wrapped to read each event with the cached `TypeAdapter` of `_convert._adapter`, since `_parse` takes a class and `PushEvent` is an annotated alias.
     - **Models:** one frozen model per variant, in Rust's order, each with `event: Literal[...]` defaulting to its tag, so `Packaged(files=3, bytes=1024, with_dependencies=False)` builds one; `u64`s are `Annotated[int, Field(ge=0)]`. `PushEvent` is an annotated union with a callable `Discriminator` and a `Tag` per model. An unknown `event` is an `UnknownPushEvent` (`event: str`, `extra="allow"`, so its fields stay in `model_extra` and `to_dict()`), so a new event of a later Rust SDK never fails a push. A known event with bad fields is still a `ValidationError`, which cancels the push as any exception of the callback does.
