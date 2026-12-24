@@ -359,7 +359,7 @@ class Build(FicoModel):
     A build: an immutable snapshot of a workspace's binary (a version in the API).
 
     `Platform.create_build` makes one from the binary of the workspace's
-    last push, and an environment runs it.
+    last push, and an instance runs it.
 
     You can import `Build` directly from `fico_sdk.decision`:
 
