@@ -923,7 +923,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Scenario tests** (Wave 4): To do.
 
-* **Account and SSO** (Wave 4): ✅ Done. As built:
+* **Account and SSO** (Wave 4): ✅ Done ([#28](https://github.com/fico-dev/python-sdk/pull/28)). As built:
     - **Methods:** the eleven of §6.1, each one call to its scaffold binding, with the params structs' fields in Rust's order: `create_account(name, admins)`, `update_account(account_id, name=None)`, `create_sso(allow_non_domain_users=False, enabled=False, metadata_url=None, metadata_document=None)` and `update_sso(metadata_url=None, metadata_document=None, enabled=None, allow_non_domain_users=None)`. `update_account`'s `name` is optional, as Rust's field is an `Option`, and the Rust SDK raises `InvalidError` when it is unset or empty. The SAML metadata document is content, never a path. Every check, and the updates' read of the whole account or configuration before the `PUT`, are the Rust SDK's.
     - **`admins`** crosses as `pydantic_core.to_json(admins)`, the bytes that `_json` writes for free JSON, since `_json` is typed `bytes | None` and the binding needs `bytes`.
     - **Models:** `Account`, `AccountMember` and `SsoConfiguration` are frozen, as Rust marks them `#[non_exhaustive]`, and every field is optional, as in Rust, but `SsoConfiguration.allow_non_domain_users`, which defaults to `False` and is always written. `Account.account_id` is `id` on the wire. `AccountMemberRole` is finished, now an `OrUnknown`, so builds and manifests read a role they don't know as `UNKNOWN` too.
