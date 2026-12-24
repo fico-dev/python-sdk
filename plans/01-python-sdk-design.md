@@ -262,14 +262,14 @@ Rules:
 | `platform.push_workspace(…, progress=None)` | `with_push_progress(PushProgress)` on a copy of the root, then `push_workspace` | `progress(event: PushEvent) -> None` |
 | `platform.follow_run_logs(…, on_entry=None)` | `follow_run_logs(…, on_entry)` | `on_entry(entry: TimestampedRunLog) -> None` |
 | `local.follow_run_logs(…, on_line=None)` | `follow_run_logs(…, on_line)` | `on_line(line: str) -> None` |
-| `config.create_profile(…, on_login=None)`, `auth.login_profiles(…, on_login=None)` | `on_login(&PendingLogin)` | `on_login(login: PendingLogin) -> None`, which shows or opens `login.authorization_url` |
+| `config.create_profile(…, on_login=None)`, `auth.login_profiles(…, on_login=None)` | `on_login(&PendingLogin)` | `on_login(login: PendingLogin) -> object`, which shows or opens `login.authorization_url` |
 
 Rules:
 
 - **Callbacks run on the caller's thread,** in order, as Rust calls them on the calling task. The Rust callback only sends each event, entry or line through a channel, and never touches Python; the calling thread, waiting for the call's result (§5.2), wakes for each one and calls the Python function. So a callback may use anything the caller can, the SDK included, with no deadlock and no lock held, and a slow callback never stalls the Rust side: events queue until the callback is ready.
 - An exception in a callback cancels the call: the bridge drops the Rust future and raises it from the method, as a Ctrl-C does.
 - `follow_run_logs` also returns every entry or line, as Rust does, so `on_entry` and `on_line` are optional. A generator form (`for entry in platform.follow_run_logs(…)`) is not added: the Rust function takes a callback, and a method that returns a list is what the CLI and MCP see too.
-- The login callback gets a `PendingLogin` with `authorization_url`, `redirect_uri`, `session` and `sso_lookup_failed`, read from Rust's `PendingLogin`. The SDK never opens the browser (R7); the caller does, e.g. with `webbrowser.open`.
+- The login callback gets a `PendingLogin` with `authorization_url`, `redirect_uri`, `session` and `sso_lookup_failed`, read from Rust's `PendingLogin`. Rust lends it to the callback and completes it itself, so the callback's `PendingLogin` is a snapshot, whose `complete()` and `with_timeout()` raise `RuntimeError`. The SDK never opens the browser (R7); the caller does, e.g. with `webbrowser.open`.
 
 ### 5.4 Models
 
@@ -389,7 +389,7 @@ A local run goes on after the Python process that started it exits, as in nextmv
 | `fico_sdk.RUST_SDK_VERSION` | `fico_sdk::VERSION` | The Rust SDK's version |
 | `fico_sdk.Client`, `RetryPolicy`, `Method`, `Response` | `fico_sdk::{Client, ClientBuilder, RetryPolicy, Method, Response}` | `Client.request(method, path, …)` and `get`/`post`/`put`/`patch`/`delete` return a `Response` (`status`, `url`, `bytes`, `header(name)`, `text()`, `json()`: Rust's `Response` has `header`, not a header map); `paginate(…)` returns every item. For calls the SDK doesn't model; `Paginator` and `RequestBuilder` become parameters (§6.3). |
 | `fico_sdk.config` | `fico_sdk::config` | `home_dir()`, `Config` (a model, with `path`, `load`, `save`, `set_profile`, `delete_profile`, `set_endpoint_oidc`, `endpoint_oidc`, `masked`, `resolve`), `Env.from_process()`, `Resolved`, `create_profile`, `get_profile`, `list_profiles`, `delete_profile`, `mask_api_key`, `email_domain`, and the constants |
-| `fico_sdk.auth` | `fico_sdk::auth` | `sessions`, `login` (returns a `PendingLogin`, whose `complete()` waits for the browser), `login_profiles`, `logout`, `logout_profiles`, `ensure_token`, `list_teams` (with a `Client`), `resolve_team`, `sso_provider`, `LoginOptions`, and the constants. `ProfileProvider` is what `fico_sdk.mcp` serves with, not a Python type (§6.3) |
+| `fico_sdk.auth` | `fico_sdk::auth` | `sessions(config, profile=None)`, `login(session, force=False, home=None)` (returns a `PendingLogin`, whose `complete()` waits for the browser), `login_profiles(profile=None, home=None, force=False, on_login=None)`, `logout(session, home=None)`, `logout_profiles(profile=None, home=None)`, `ensure_token(session, home=None)`, `list_teams(client)`, `resolve_team(teams, name)`, `sso_provider(endpoint, domain)`, and the constants. `LoginOptions` is the `force` parameter, and `ProfileProvider` is what `fico_sdk.mcp` serves with, not a Python type (§6.3) |
 | `fico_sdk.cache` | `fico_sdk::cache` | `info(home=None)`, `clear(home=None)` |
 | `fico_sdk.uv` | `fico_sdk::uv` | `install(home=None)`, `path(home=None)`, `UV_VERSION`, `UV_ENV` |
 | `fico_sdk.mcp` | `fico_sdk::mcp` | `serve_stdio(profile=None, home=None, mode=…, read_only=False, admin=False)` and `serve_http(…, host, port, allowed_hosts, allowed_origins)`, over `ProfileProvider` with a `Local`, as `fico mcp serve` does. They block until the transport closes; `Mode` and `SurfaceOptions` are a `StrEnum` and parameters. |
@@ -509,6 +509,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 
 Each item here has its reason.
 
+- `LoginOptions` (`new`, `force`): its one field is the `force` parameter of `auth.login` and `auth.login_profiles`, as a params struct's fields are parameters (§5.2).
 - `TokenSource`, and `ClientBuilder::token_source`: a Python token source would call Python from the transport on each request; `Platform.from_profile` already gives a token source that refreshes PKCE tokens. A later task adds it if a user needs it.
 - `RequestInfo`, `ProfileProvider` (`new`, `from_profile`, `with_local`, `context`): they serve an MCP provider. `fico_sdk.mcp.serve_stdio` and `serve_http` build one from a profile, as `fico mcp serve` does, so Python never handles it.
 - `Tool::new`, `Tool::with_title`, `local_only`, `read_only`, `read_only_in_remote_mode`, `destructive`: they build Rust tools; Python reads the catalog only (§14).
@@ -937,7 +938,16 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Local runs and the executor** (Wave 4): To do.
 
-* **Auth** (Wave 4): To do.
+* **Auth** (Wave 4): ✅ Done. As built:
+    - **Bindings:** hand-written, in `src/auth.rs`, as `auth_<function>`. `Session` has no `Deserialize`, and its `Serialize` skips `oidc`, so it crosses as a bridge-side struct with `oidc`; `LoggedIn` and `Team` cross as their serde JSON. `SessionLogin` and `SessionLogout` are written as JSON objects whose `outcome` names the variant, with each `Failed` one's error as an exception next to the JSON, as `UnusedSession`'s is; a variant that the bridge doesn't know is a plain `FicoError`. The constants are in `_core` with their Rust names; `BROWSER_TIMEOUT` is a `float` of seconds (D19).
+    - **`PendingLogin`** wraps `_core.PendingLogin`, a frozen `#[pyclass]` that holds the Rust login until `complete()` takes it, so a second `complete()` raises `RuntimeError`. It can't be built directly. `with_timeout(seconds)` changes the login in place and returns it, the closest Python form of Rust's move and return; a negative or non-finite time is a `ValueError`. Its `repr` shows what Rust's `Debug` shows: the session, the redirect URI and `sso_lookup_failed`, never the URL, which holds the state.
+    - **`on_login`:** the Rust callback sends a snapshot of the `PendingLogin` through the call's `Sink` (§5.3), and the waiting thread hands it to the Python callback as a `PendingLogin` whose `complete()` and `with_timeout()` raise `RuntimeError`: the Rust SDK completes the login itself. `auth::block_on_logins` does this for `login_profiles` and `config.create_profile`. The callback's type is `Callable[[PendingLogin], object]`, so `lambda login: webbrowser.open(…)` fits.
+    - **Signatures:** `LoginOptions` is the `force=False` parameter of `login` and `login_profiles` (§6.3). `login_profiles(profile=None, home=None, force=False, on_login=None)` and `logout_profiles(profile=None, home=None)` follow the order of `Platform.from_profile`. `ensure_token` returns a plain `str`, as Rust returns a plain `String`.
+    - **Models:** `Session` is mutable, since Rust's isn't `#[non_exhaustive]` and calls take it; its `oidc` is read from the bridge but left out of `to_dict()` (`Field(exclude=True)`), as the Rust JSON leaves it out, and `auth.py` writes it for the bridge itself. `LoggedIn` is frozen, with `expires_at` a `datetime`. `SessionLogin` is an annotated union of `SessionLoggedIn` (`logged_in`), `SessionLoginFailed` (`session`, `error`) and `SessionLoginSkipped` (`session`), and `SessionLogout` of `SessionLoggedOut` (`session`, `had_tokens`) and `SessionLogoutFailed` (`session`, `error`), by `outcome`. None of them derives `Deserialize` in Rust, so the drift tests leave them out.
+    - **`create_profile`** takes the fields of both `ProfileParams` variants: `create_profile(name, api_key=None, endpoint=None, auth_session=None, sso_email=None, oidc_discovery_url=None, client_id=None, team=None, make_default=False, home=None, on_login=None)`. `api_key` picks the API-key path; with a PKCE-only parameter too, it is a `ValueError` before any call, since the Rust enum can't hold both.
+    - **Imports:** `fico_sdk.config` imports `Team`, `PendingLogin` and `_login_callback` from `fico_sdk.auth`, which imports `Config`, `EndpointOidc`, `_Error` and `_dump` from it. Each imports the other once the names the other needs are defined (`# noqa: E402`), so either module can be imported first, which a test checks in a subprocess.
+    - **Pin:** still `fico-sdk` 0.0.2: the Rust SDK's `auth` sources are the same in 0.0.3.
+    - **Tests:** `tests/test_auth.py`, with the mock server as the identity provider (its discovery document points at itself) and the platform, and `urllib` without proxies as the browser. Endpoints' OIDC settings set `callback_port=0`, so each login listens on a free port.
 
 * **Runtime helpers** (Wave 4): To do.
 
