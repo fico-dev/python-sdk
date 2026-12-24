@@ -243,6 +243,8 @@ CHECKED = [model for model in models() if not model.variant]
 def test_model_matches_its_rust_type(model: Model) -> None:
     if model.stub:
         pytest.skip(f"{model.name} is a stub: its task checks it against the Rust type")
+    if model.emitted:
+        pytest.skip(f"{model.name} is only emitted by the Rust SDK: the tests of its method check it")
     assert model.rust, f"{model.module}.{model.name}: the Rust SDK has no type of this name"
     if not model.rust_schema:
         pytest.skip(f"{model.name}'s Rust type has no JSON Schema: the round trip checks it")
@@ -263,7 +265,24 @@ def test_enums_with_unknown_read_unknown_strings_as_it(model: Model) -> None:
 
 def test_variants_are_exported_unions_only() -> None:
     names = {model.name for model in models() if model.variant}
-    assert names == {"RunSynced", "RunAlreadySynced", "RunSkipped"}
+    push_events = {
+        "PushStarted",
+        "BuildCommand",
+        "PrePushCommand",
+        "CommandOutput",
+        "CopyingFiles",
+        "Compressing",
+        "Packaged",
+        "Uploading",
+        "Pushed",
+        "InstallingUv",
+        "BundlingStarted",
+        "DependenciesCached",
+        "DependenciesDownloading",
+        "DirectRequirementsBuilding",
+        "UnknownPushEvent",
+    }
+    assert names == {"RunSynced", "RunAlreadySynced", "RunSkipped"} | push_events
 
 
 def test_differences_are_found() -> None:
