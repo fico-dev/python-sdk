@@ -47,7 +47,6 @@
           "run_type": { "type": "standard", "definition_id": "", "reference_id": "" },
           "execution_class": "6c9500mb870s",
           "runtime": "ghcr.io/nextmv-io/runtime/default:latest",
-          "status": "succeeded",
           "status_v2": "succeeded",
           "experiment_id": "shadow-1"
         },
@@ -60,10 +59,9 @@
           "application_id": "routing",
           "application_instance_id": "staging",
           "application_version_id": "v2",
-          "run_type": { "type": "shadow", "definition_id": "", "reference_id": "run-1" },
+          "run_type": { "type": "standard", "definition_id": "", "reference_id": "" },
           "execution_class": "6c9500mb870s",
           "runtime": "ghcr.io/nextmv-io/runtime/default:latest",
-          "status": "succeeded",
           "status_v2": "succeeded",
           "experiment_id": "shadow-1"
         }
