@@ -20,8 +20,8 @@ class WorkspaceMixin(_PlatformBase):
         name: str | None = None,
         description: str | None = None,
         is_workflow: bool | None = None,
-        default_environment_id: str | None = None,
-        default_experiment_environment: str | None = None,
+        default_instance_id: str | None = None,
+        default_experiment_instance: str | None = None,
         exist_ok: bool = False,
     ) -> Workspace:
         """
@@ -41,11 +41,11 @@ class WorkspaceMixin(_PlatformBase):
             Description of the workspace.
         is_workflow : bool, optional
             Whether the workspace is for a decision workflow.
-        default_environment_id : str, optional
-            ID of the environment that runs use by default. Can't be
-            `default`, which names this environment.
-        default_experiment_environment : str, optional
-            ID of the environment that experiments use by default. Can't be
+        default_instance_id : str, optional
+            ID of the instance that runs use by default. Can't be
+            `default`, which names this instance.
+        default_experiment_instance : str, optional
+            ID of the instance that experiments use by default. Can't be
             `default`.
         exist_ok : bool, default=False
             Whether to return the workspace with this ID if it exists,
@@ -60,8 +60,8 @@ class WorkspaceMixin(_PlatformBase):
         ------
         InvalidError
             Before any request, if `exist_ok` is set without a
-            `workspace_id`, or if a default environment is `default`
-            (`DEFAULT_ENVIRONMENT_ID`), which is reserved.
+            `workspace_id`, or if a default instance is `default`
+            (`DEFAULT_INSTANCE_ID`), which is reserved.
         StatusError
             If the platform answers with an error status. See `Platform`
             for the errors that every method raises.
@@ -86,8 +86,8 @@ class WorkspaceMixin(_PlatformBase):
                 name,
                 description,
                 is_workflow,
-                default_environment_id,
-                default_experiment_environment,
+                default_instance_id,
+                default_experiment_instance,
                 exist_ok,
             ),
         )
@@ -122,7 +122,7 @@ class WorkspaceMixin(_PlatformBase):
         >>> from fico_sdk.decision import Platform
         >>> platform = Platform.from_profile()  # doctest: +SKIP
         >>> workspace = platform.get_workspace(workspace_id="routing")  # doctest: +SKIP
-        >>> workspace.default_environment_id  # doctest: +SKIP
+        >>> workspace.default_instance_id  # doctest: +SKIP
         'prod'
         """
         return _parse(Workspace, _core.platform_get_workspace(self._inner, workspace_id))
@@ -190,8 +190,8 @@ class WorkspaceMixin(_PlatformBase):
         workspace_id: str,
         name: str | None = None,
         description: str | None = None,
-        default_environment_id: str | None = None,
-        default_experiment_environment: str | None = None,
+        default_instance_id: str | None = None,
+        default_experiment_instance: str | None = None,
         settings: WorkspaceSettings | None = None,
         locked: bool | None = None,
     ) -> Workspace:
@@ -213,11 +213,11 @@ class WorkspaceMixin(_PlatformBase):
             New name of the workspace.
         description : str, optional
             New description of the workspace.
-        default_environment_id : str, optional
-            ID of the new environment that runs use by default. Can't be
-            `default`, which names this environment.
-        default_experiment_environment : str, optional
-            ID of the new environment that experiments use by default.
+        default_instance_id : str, optional
+            ID of the new instance that runs use by default. Can't be
+            `default`, which names this instance.
+        default_experiment_instance : str, optional
+            ID of the new instance that experiments use by default.
             Can't be `default`.
         settings : WorkspaceSettings, optional
             New settings of the workspace. They replace the current ones:
@@ -235,7 +235,7 @@ class WorkspaceMixin(_PlatformBase):
         ------
         InvalidError
             Before any request, if no field is set, or if a default
-            environment is `default` (`DEFAULT_ENVIRONMENT_ID`), which is
+            instance is `default` (`DEFAULT_INSTANCE_ID`), which is
             reserved.
         StatusError
             If the platform answers with an error status. If the update is
@@ -262,8 +262,8 @@ class WorkspaceMixin(_PlatformBase):
                 workspace_id,
                 name,
                 description,
-                default_environment_id,
-                default_experiment_environment,
+                default_instance_id,
+                default_experiment_instance,
                 _json(settings),
                 locked,
             ),
