@@ -1,9 +1,13 @@
 """The workspace methods of `Platform`, from the Rust SDK's `decision/platform/workspace.rs`."""
 
+import os
+from collections.abc import Callable
+
 from fico_sdk import _core
-from fico_sdk._convert import _json, _parse
+from fico_sdk._convert import _adapter, _json, _parse
 from fico_sdk.decision._platform._base import _PlatformBase
 from fico_sdk.decision._types.polling import PollingOptions
+from fico_sdk.decision._types.push import PushEvent
 from fico_sdk.decision._types.workspace import Workspace, WorkspaceSettings
 
 __all__ = ["WorkspaceMixin"]
@@ -11,8 +15,6 @@ __all__ = ["WorkspaceMixin"]
 
 class WorkspaceMixin(_PlatformBase):
     """The workspace methods of `Platform`."""
-
-    # TODO(workspace-push): add `push_workspace`.
 
     def create_workspace(
         self,
@@ -305,3 +307,141 @@ class WorkspaceMixin(_PlatformBase):
         ... )  # doctest: +SKIP
         """
         _core.platform_delete_workspace(self._inner, workspace_id, _json(polling))
+
+    def push_workspace(
+        self,
+        workspace_id: str,
+        src: str | os.PathLike[str] | None = None,
+        manifest: str | os.PathLike[str] | None = None,
+        no_cache: bool = False,
+        progress: Callable[[PushEvent], object] | None = None,
+    ) -> None:
+        """
+        Push a local workspace to the platform: build it and upload its binary.
+
+        Reads the manifest and runs its build and pre-push commands in `src`.
+        Then it bundles the files the manifest lists, with the manifest as
+        `workspace.yaml`, into a tar.gz, uploads it, and sets the
+        workspace's requirements (type, runtime, content format, options and
+        entry point) from the manifest. Making a build of it is a separate
+        step, see `create_build`.
+
+        The commands start in a new process group, so a terminal's Ctrl-C
+        does not reach them. A Ctrl-C that reaches Python, on the main
+        thread, cancels the push, which kills them and every process they
+        started. They never read stdin, and their output is captured, so
+        nothing reaches this process's stdout or stderr: each line of their
+        stdout is reported to `progress` as a `CommandOutput`, and a failed
+        command's stderr is in its `CommandError`.
+
+        **Python dependencies.** For a Python workspace whose manifest sets
+        `python.pip-requirements`, push also bundles the packages it lists,
+        with `uv`: the one that `Platform` was built with (`uv`), else
+        `FICO_UV`, else the SDK's own, which the first such push downloads
+        into the FICO home, so no `uv` needs to be installed.
+        `python.pip-requirements` is a list of packages, or a
+        `requirements.txt` or `pyproject.toml` (its `[project].dependencies`)
+        in `src`. `uv pip compile` pins them for `python.version` (3.10 or
+        later, 3.11 when unset) and the Linux platform of `python.arch`
+        (`arm64` when unset), and `uv pip install` installs each pinned
+        package from a wheel. Requirements that `uv` can't pin, such as
+        local paths, URLs and VCS references, are built from source on every
+        push. Pinned packages are kept in the dependency cache of the
+        platform's FICO home (`home`, else `fico_sdk.config.home_dir()`),
+        which `fico_sdk.cache.info` and `fico_sdk.cache.clear` read and
+        empty. `uv` runs in `src` like the commands, with its output
+        captured, and with `UV_SYSTEM_CERTS=true` unless it is set.
+
+        Uploading the bundle, and the platform's check of it, wait at least
+        10 minutes for an answer, whatever the client's read limit, and
+        longer for a bundle that takes more than that to send at 128 KiB/s.
+        The upload URL expires 10 minutes after the platform issues it, so a
+        retry of the upload after that fails with a 403 `StatusError`.
+
+        **Progress.** Each step is reported to `progress`, in this order:
+        `PushStarted`, `InstallingUv` (only when it downloads the SDK's
+        `uv`), `BuildCommand` and the command's output, `PrePushCommand` and
+        its output, `BundlingStarted`, `DependenciesCached`,
+        `DependenciesDownloading` and `DirectRequirementsBuilding` for Python
+        dependencies, `CopyingFiles`, `Compressing`, `Packaged`, `Uploading`
+        and `Pushed`. The SDK's `uv` is installed before the commands run, so
+        that a failed download stops the push before anything else.
+
+        Parameters
+        ----------
+        workspace_id : str
+            ID of the workspace to push to.
+        src : str or os.PathLike, optional
+            Directory of the workspace to push. Its build and pre-push
+            commands run in it, and the manifest's `files` are relative to
+            it. A leading `~` stands for the home directory. Defaults to the
+            current directory, also when empty.
+        manifest : str or os.PathLike, optional
+            Manifest file to push the workspace with, bundled as
+            `workspace.yaml`. A leading `~` stands for the home directory.
+            Defaults to the `workspace.yaml` in `src`, also when empty.
+        no_cache : bool, default=False
+            Whether to bundle a Python workspace's dependencies without the
+            dependency cache, which stays unchanged: every package is
+            downloaded again.
+        progress : callable, optional
+            Called with each `PushEvent` of the push, on this thread and in
+            order, so it may use anything the caller can, the SDK included.
+            An exception it raises cancels the push, and this method raises
+            it. When `None`, nothing is reported.
+
+        Raises
+        ------
+        InvalidError
+            Before anything runs, if `workspace_id` is not a valid ID. Also
+            if a `pyproject.toml` has no list of dependencies, the FICO home
+            is needed but cannot be found, or the SDK's `uv` can't be
+            installed for this platform or doesn't match its pinned SHA-256.
+        IoError
+            If `src` is not a directory, the manifest or a file can't be
+            read, the dependency cache or `uv` can't be written, or a command
+            or `uv` can't be started.
+        ManifestError
+            If the manifest is invalid, e.g. its Python version is too old to
+            bundle dependencies, or the files it lists are missing.
+        CommandError
+            If a build or pre-push command, or `uv`, fails.
+        StatusError
+            If the platform answers with an error status. The transport's
+            errors also come from downloading `uv`. See `Platform` for the
+            errors that every method raises.
+
+        See Also
+        --------
+        create_build : Make a build of the workspace's last push.
+
+        Examples
+        --------
+        >>> from fico_sdk.decision import Platform
+        >>> platform = Platform.from_profile()  # doctest: +SKIP
+        >>> platform.push_workspace(
+        ...     workspace_id="routing",
+        ...     src="routing",
+        ...     progress=print,
+        ... )  # doctest: +SKIP
+        event='push_started' workspace_id='routing'
+        event='copying_files'
+        event='compressing'
+        event='packaged' files=3 bytes=1024 with_dependencies=False
+        event='uploading' workspace_id='routing'
+        event='pushed' workspace_id='routing'
+        >>> build = platform.create_build(workspace_id="routing")  # doctest: +SKIP
+        """
+        on_event = None if progress is None else _reader(progress)
+        _core.platform_push_workspace(self._inner, workspace_id, src, manifest, no_cache, on_event)
+
+
+def _reader(progress: Callable[[PushEvent], object]) -> Callable[[bytes], None]:
+    """Return the bridge's callback for `progress`, which reads each event's JSON into its model and hands it over."""
+    events = _adapter(PushEvent)
+
+    def _on_event(data: bytes) -> None:
+        """Hand the event of the JSON bytes `data` to `progress`."""
+        progress(events.validate_json(data))
+
+    return _on_event
