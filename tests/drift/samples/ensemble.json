@@ -1,0 +1,124 @@
+{
+  "EnsembleDefinition": [
+    {
+      "id": "fast-or-cheap",
+      "application_id": "routing",
+      "name": "Fast or cheap",
+      "description": "Picks the cheapest plan, then the fastest.",
+      "run_groups": [
+        {
+          "id": "quick",
+          "instance_id": "quick-instance",
+          "options": {
+            "solve.duration": "5s"
+          },
+          "repetitions": 0
+        },
+        {
+          "id": "thorough",
+          "instance_id": "thorough-instance",
+          "repetitions": 2
+        }
+      ],
+      "rules": [
+        {
+          "id": "cost",
+          "statistics_path": "$.result.value",
+          "objective": "minimize",
+          "tolerance": {
+            "value": 0.05,
+            "type": "relative"
+          },
+          "index": 0
+        },
+        {
+          "id": "duration",
+          "statistics_path": "$.result.duration",
+          "objective": "minimize",
+          "tolerance": {
+            "value": 1.5,
+            "type": "absolute"
+          },
+          "index": 1
+        }
+      ],
+      "created_at": "2026-10-01T12:00:00.123456Z",
+      "updated_at": "2026-10-02T08:30:00Z"
+    },
+    {
+      "id": "cheap-only",
+      "application_id": "routing",
+      "run_groups": [
+        {
+          "id": "quick",
+          "instance_id": "quick-instance"
+        }
+      ],
+      "rules": [
+        {
+          "id": "cost",
+          "statistics_path": "$.result.value",
+          "objective": "maximize",
+          "tolerance": {
+            "value": 0,
+            "type": "absolute"
+          },
+          "index": 0
+        }
+      ],
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-01T12:00:00Z"
+    }
+  ],
+  "RunGroup": [
+    {
+      "id": "quick",
+      "instance_id": "quick-instance",
+      "options": {
+        "solve.duration": "5s"
+      },
+      "repetitions": 0
+    },
+    {
+      "id": "thorough",
+      "instance_id": "thorough-instance",
+      "repetitions": 2
+    },
+    {
+      "id": "minimal",
+      "instance_id": "latest"
+    }
+  ],
+  "EvaluationRule": [
+    {
+      "id": "cost",
+      "statistics_path": "$.result.value",
+      "objective": "minimize",
+      "tolerance": {
+        "value": 0.05,
+        "type": "relative"
+      },
+      "index": 0
+    },
+    {
+      "id": "duration",
+      "statistics_path": "$.result.duration",
+      "objective": "minimize",
+      "tolerance": {
+        "value": 1.5,
+        "type": "absolute"
+      },
+      "index": 1
+    }
+  ],
+  "RuleTolerance": [
+    {
+      "value": 0.05,
+      "type": "relative"
+    },
+    {
+      "value": 1.5,
+      "type": "absolute"
+    }
+  ]
+}
