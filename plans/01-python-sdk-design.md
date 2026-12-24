@@ -911,7 +911,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Input sets and managed inputs** (Wave 4): To do.
 
-* **Ensembles** (Wave 4): To do.
+* **Ensembles** (Wave 4): ✅ Done ([#22](https://github.com/fico-dev/python-sdk/pull/22)). As built:
+    - **Pin:** `fico-sdk` 0.0.3, which renames environments to instances. The bridge binds `platform_create_instance` and the other instance methods, the renamed params fields (`instance_id`, `baseline_instance_id`, `candidate_instance_id`, `default_instance_id`, `default_experiment_instance`), the constants `DEFAULT_INSTANCE_ID` and `LATEST_INSTANCE_ID`, and the drift types `Instance`, `InstanceConfiguration` and `ComparisonInstance`. The finished models and methods use the new names (`Workspace.default_instance_id` and `default_experiment_instance`, `instance_id` on `Metadata`, `RunInformation` and `SyncedRun`, the workspace methods' parameters), with no deprecated aliases, since nothing is released yet. The Instances task's stubs are `_platform/instance.py` (`InstanceMixin`) and `_types/instance.py`, marked `TODO(instances)`. The wire JSON is unchanged.
+    - **Models:** `EnsembleDefinition` is frozen; `RunGroup`, `EvaluationRule` and `RuleTolerance`, which `create_ensemble` takes, are mutable. Their fields that serde requires stay required, though the Rust types derive `Default`, since the drift test compares the required fields. `RunGroup.instance_id` has no alias: its Rust name is its wire name. `index` and `repetitions` are `Annotated[int, Field(ge=0)]`.
+    - **Methods:** `create_ensemble(workspace_id, run_groups, rules, ensemble_id=None, name=None, description=None)` takes the required `run_groups` and `rules` before the optional fields, though the Rust params list them last (R6); the binding still takes them in the struct's order. Lists of models cross through `_json(…)`.
+    - **Unknown values:** an `UNKNOWN` objective or tolerance type reaches the Rust SDK's own check, which reads it as `Unknown` and raises `InvalidError` before any request, as the docstring says.
+    - **Bridge:** unchanged for ensembles: the scaffold's bindings and `_core.pyi` were enough.
 
 * **Secrets** (Wave 4): To do.
 
