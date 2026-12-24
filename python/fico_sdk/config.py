@@ -64,7 +64,6 @@ from pydantic import (
 from fico_sdk import _core
 from fico_sdk._convert import _parse, _parse_any
 from fico_sdk._models import FicoModel
-from fico_sdk.auth import Team
 from fico_sdk.errors import FicoError
 
 __all__ = [
@@ -1036,6 +1035,11 @@ class SessionUsed(FicoModel):
     """The endpoint its tokens are for."""
     logged_in: bool
     """Whether the call logged in. `False` means that the session had valid tokens, refreshed if need be."""
+
+
+# `fico_sdk.auth` imports `Config`, `EndpointOidc`, `_Error` and `_dump` from this module, and this module needs its
+# `Team`: it is imported once those are defined, so that either module can be imported first.
+from fico_sdk.auth import Team  # noqa: E402
 
 
 class ProfileCreated(FicoModel):
