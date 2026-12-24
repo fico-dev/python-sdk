@@ -929,7 +929,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Platform runs** (Wave 4): To do.
 
-* **Following run logs** (Wave 4): To do.
+* **Following run logs** (Wave 4): ✅ Done ([#29](https://github.com/fico-dev/python-sdk/pull/29)). As built:
+    - **Bindings:** `platform_follow_run_logs` and `local_follow_run_logs` in `src/logs.rs` call `runtime::block_on_events`. The Rust callback sends a copy of each entry or line to the `Sink` only when Python passed a callback (`None` is allowed), and the waiting thread calls it. An entry crosses as JSON bytes, which `Platform.follow_run_logs` reads into a `TimestampedRunLog` before it calls `on_entry`; a line crosses as a `str`. Both results are JSON bytes, read with `_parse(list[TimestampedRunLog], …)` and `_parse(list[str], …)`. `Sink::send` and `callback::call` lost their `dead_code` allowances, since every build uses them now.
+    - **Parameters:** `platform.follow_run_logs(workspace_id, run_id, polling=None, on_entry=None)` and `local.follow_run_logs(run_id, workspace_id=None, src=None, polling=None, on_line=None)`, with `run_id` first on `Local`, as the one required parameter (R6). The params' `polling` is a `PollingOptions`, not an `Option`, so `polling=None` sends `b"{}"`, which serde reads as Rust's default. The callbacks are typed `Callable[[TimestampedRunLog], object]` and `Callable[[str], object]`, so any function fits, `print` included.
+    - **Errors:** an exception in a callback is raised from the method as it is, the same object, after the Rust call is dropped; the docstrings list it as `Exception` under Raises.
+    - **Tests:** `tests/test_decision_run_logs_follow.py`, ported from the Rust SDK's `tests/decision_platform_run_logs_follow.rs` and `tests/decision_local_run_logs_follow.rs`. `tests/support/local_run.py` (`support.local_run`: `workspace`, `set_status`, `append_log`, `RUN_ID`) writes a local run in the Rust SDK's layout. Without an `exit.json`, the Rust SDK keeps the status as written, so a test moves a run from `running` to a final status by hand. Other local tasks can use it.
+    - **Pin:** still `fico-sdk` 0.0.2: both `run_logs.rs` files are the same in 0.0.3.
 
 * **Workspace push** (Wave 4): To do.
 
