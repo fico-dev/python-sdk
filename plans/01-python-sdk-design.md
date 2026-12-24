@@ -376,7 +376,7 @@ result = await asyncio.to_thread(
 A local run goes on after the Python process that started it exits, as in nextmv-py (`local/runner.py` re-executes Python with `start_new_session=True`). The Rust SDK supports this through a host entry point:
 
 - `Local(detached=True)`, the default, calls `with_executor(sys.executable, ["-P", "-m", "fico_sdk.decision._executor"])`. `-P` keeps the run's directory off `sys.path`, so a workspace file named like a stdlib module is never imported by the executor (D7).
-- `fico_sdk/decision/_executor.py` reads its stdin and passes it to `Local::execute_run` through the bridge, then exits with 0, or with 1 after printing the error to stderr, which the Rust SDK sends to the run's logs. It is private: it has no public function and no docs page.
+- `fico_sdk/decision/_executor.py` reads its stdin, as UTF-8, and passes it to `Local::execute_run` on `Local::new()` through the bridge, then exits with 0, or with 1 after printing the error to stderr, which the Rust SDK sends to the run's logs. It is private: it has no public function and no docs page.
 - `Local(detached=False)` registers no executor: the run is attached, and the calling process must stay alive until it ends, as Rust's default.
 - `uv=` passes through to `Local::with_uv` (D9).
 - The executor runs in a new process group, so a Ctrl-C in the terminal doesn't reach it, and with no stdout.
@@ -935,7 +935,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Local workspaces** (Wave 4): To do.
 
-* **Local runs and the executor** (Wave 4): To do.
+* **Local runs and the executor** (Wave 4): ✅ Done ([#31](https://github.com/fico-dev/python-sdk/pull/31)). As built:
+    - **Methods:** `_local/run.py` has the nine run methods of `Local`, each one call to its `_core.local_*` binding. Required parameters come first (`run_id`, and `run_ids` for `compare_runs`), then `workspace_id=None` and `src=None`, then the params' fields in Rust's order (R6), so `local.get_run(run_id="local-1234", src=".")`. `options` is `dict[str, str] | None = None`, sent as Rust's default, `{}`, since ruff refuses a mutable default (B006). `get_run_input` returns `Any`, as Rust's `Option<Value>`, and `get_run_visuals` a `list[Path]`. `ContentFormat.UNKNOWN` and `RunStatus.UNKNOWN` are a plain `ValueError` from serde, as in Manifest.
+    - **Executor:** `_executor.py` reads its stdin as bytes, decodes them as UTF-8, whatever the locale, and passes them to `execute_run` on `Local::new()`, as the CLI's hidden `fico decision local run execute` does: the host resolves a Python workspace's `uv` and sends it with the run, so the executor never looks for one in a home. Its error goes to its stderr, the run's logs (§5.7), so a failed detached run's logs end with the executor's error, which an attached run's don't have.
+    - **Tests:** `tests/test_decision_local_run.py` reads run directories that the tests write, as the Rust SDK's tests do, and runs workspaces end to end, attached and detached: a shell-script `binary` workspace with metrics and a Plotly asset (visuals, clone, compare, list), a failing one, and a Python one through a fake `uv` in `FICO_UV`, which runs `main.py` with the test's Python. A child Python process starts a detached run and exits before the run ends, and `get_run` with `polling` waits for it. Another run goes through a recording executor, then through `python -P -m fico_sdk.decision._executor` by hand, which exits with 0 and writes nothing to stdout. The end-to-end tests skip Windows, as the Rust SDK's are Unix-only.
+    - **Pin:** still `fico-sdk` 0.0.2: the local run code of 0.0.3 differs only by the `environment_id` rename, which the PR that moves the pin brings.
+    - **Bridge:** unchanged. The scaffold's bindings, `_core.pyi` and the executor's registration in `Local(detached=True)` were enough.
 
 * **Auth** (Wave 4): To do.
 
