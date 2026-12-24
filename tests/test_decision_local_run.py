@@ -108,7 +108,7 @@ class Workspace:
     def write(self, run_id: str, relative: str, contents: str) -> None:
         path = self.run_dir(run_id) / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(contents, encoding="utf-8")
+        path.write_text(contents, encoding="utf-8", newline="")
 
     def run(self, run_id: str, status: str, content_format: str = "json", created_at: str = CREATED_AT) -> None:
         """Write the information file of the run `run_id`."""
@@ -240,7 +240,7 @@ def test_a_corrupt_information_file_is_an_io_error(workspace: Workspace) -> None
     workspace.write("local-a", "local-a.json", "not json")
     with pytest.raises(IoError) as caught:
         workspace.local.get_run_information(run_id="local-a", src=workspace.src)
-    assert caught.value.path == workspace.run_dir("local-a") / "local-a.json"
+    assert caught.value.path.samefile(workspace.run_dir("local-a") / "local-a.json")
 
 
 # get_run
