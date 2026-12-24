@@ -1,6 +1,6 @@
 # Python SDK design
 
-- **Rust SDK:** `fico-sdk` 0.0.2, from crates.io; its source is [`fico-dev/rust-sdk`](https://github.com/fico-dev/rust-sdk). This plan lists the Rust surface from the code at the pin (§6).
+- **Rust SDK:** `fico-sdk` 0.0.3, from crates.io; its source is [`fico-dev/rust-sdk`](https://github.com/fico-dev/rust-sdk). This plan lists the Rust surface from the code at the pin (§6).
 - **CLI:** [`fico-dev/cli`](https://github.com/fico-dev/cli), the other host of the Rust SDK. This plan copies its repo conventions (§8).
 - **Python reference:** nextmv-py at `9c063d94` (v1.13.0), `nextmv/nextmv/`, for the Python idioms its users know. It is never the reference for behavior: the Rust SDK is (§3, R2).
 - **Status:** the design that the tasks of §13 implement, with the answers of 2026-11-09 and 2026-11-10 (§4). It lives in this repo as `plans/01-python-sdk-design.md`, and every task's PR keeps it current (§9.2, step 6).
@@ -133,7 +133,7 @@ python-sdk/
 **Mixins, as the Rust SDK splits `impl Platform` across files.** Each `_platform/<noun>.py` holds one mixin, e.g. `class RunMixin`, and `platform.py` combines them:
 
 ```python
-class Platform(WorkspaceMixin, BuildMixin, EnvironmentMixin, RunMixin, …):
+class Platform(WorkspaceMixin, BuildMixin, InstanceMixin, RunMixin, …):
     """Entry point for the `decision platform` capability. …"""
 
 ```
@@ -282,8 +282,8 @@ class Metadata(FicoModel):
 
     workspace_id: str = Field(alias="application_id")
     """ID of the workspace (API: `application_id`)."""
-    environment_id: str = Field(alias="application_instance_id")
-    """ID of the environment the run used (API: `application_instance_id`)."""
+    instance_id: str = Field(alias="application_instance_id")
+    """ID of the instance the run used (API: `application_instance_id`)."""
     status: RunStatus = Field(alias="status_v2")
     """Status of the run (API: `status_v2`)."""
     created_at: datetime
@@ -445,7 +445,7 @@ Every public item is documented as nextmv-py documents its own (R5): numpy-style
 
 ## 6. The Rust surface, mapped
 
-This section lists every public item of `fico-sdk` at the pin (0.0.2) and its Python counterpart. The PR that moves the pin adds the items a new release brings (§9.1, rule 5).
+This section lists every public item of `fico-sdk` at the pin (0.0.3) and its Python counterpart. The PR that moves the pin adds the items a new release brings (§9.1, rule 5).
 
 ### 6.1 `Platform` (104 methods) and `Local` (18 methods)
 
@@ -455,7 +455,7 @@ Each method keeps its Rust name and returns its Rust type's model (§5.2). "Task
 | --- | --- | --- | --- | --- |
 | `Platform` | `workspace` | 7 | `create_workspace`, `get_workspace`, `workspace_exists`, `list_workspaces`, `update_workspace`, `delete_workspace`, `push_workspace` | Reference slice; `push_workspace`: Workspace push |
 | `Platform` | `build` | 6 | `create_build`, `get_build`, `build_exists`, `list_builds`, `update_build`, `delete_build` | Reference slice |
-| `Platform` | `environment` | 6 | `create_environment`, `get_environment`, `environment_exists`, `list_environments`, `update_environment`, `delete_environment` | Environments |
+| `Platform` | `instance` | 6 | `create_instance`, `get_instance`, `instance_exists`, `list_instances`, `update_instance`, `delete_instance` | Instances |
 | `Platform` | `run` | 12 | `get_run`, `get_run_information`, `get_run_input`, `get_run_logs`, `list_runs`, `update_run`, `cancel_run`, `delete_run`, `create_run`, `clone_run`, `compare_runs`, `track_run` | Platform runs |
 | `Platform` | `run_asset` | 3 | `list_run_assets`, `get_run_asset`, `delete_run_asset` | Platform runs |
 | `Platform` | `run_logs` | 1 | `follow_run_logs` | Following run logs |
@@ -500,7 +500,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 | `Client`, `ClientBuilder`, `RequestBuilder`, `Response`, `Paginator`, `RetryPolicy`, `Method`, `TokenSource` | `fico_sdk.Client`, `Response`, `RetryPolicy`, `Method` (§5.8). `ClientBuilder` is the constructor, and `RequestBuilder` and `Paginator` are `Client.request()`'s parameters (`query`, `json`, `body`, `headers`, `bearer_token`, `no_auth`, `timeout`, `read_timeout`, `retry`) and `Client.paginate()`'s (the same but `json` and `body`, then `items_key` and `max_pages`). A `headers` value of `None` is `remove_header`, and `retry=RetryPolicy.none()` is `no_retry()`. `TokenSource` is not exposed (§14) | HTTP client |
 | `Error`, `ProfileProblem`, `Result` | `fico_sdk.errors` (§5.5) | Full scaffolding |
 | `VERSION` | `fico_sdk.RUST_SDK_VERSION`; `fico_sdk.VERSION` is this package's (§5.8) | Full scaffolding |
-| `decision::platform::{DEFAULT_ENVIRONMENT_ID, LATEST_ENVIRONMENT_ID}` | Constants of `fico_sdk.decision` | Environments |
+| `decision::platform::{DEFAULT_INSTANCE_ID, LATEST_INSTANCE_ID}` | Constants of `fico_sdk.decision` | Instances |
 | `decision::runtime::{load, write, log, RuntimeLoadParams, RuntimeRun, RuntimeWriteParams}` | `fico_sdk.decision.runtime` (§5.9): `RuntimeRun` is a model, and the params structs' fields are parameters | Runtime helpers |
 | `decision::platform::{PushProgress, PushEvent}` | `progress=` on `push_workspace`, and `PushEvent`, a discriminated union of one model per event, in `_types/push.py` (Rust keeps it in `platform/workspace.rs`, whose Python file is the reference slice's) | Workspace push |
 | Every data type in `decision::types` (136 structs and enums) | One model or enum each (§5.4) | The task of its noun; shared run, polling and experiment types: Shared run types and polling |
@@ -566,23 +566,23 @@ Its stages are nextmv-py's, in its dependency order, plus the two that the Rust 
 | `init_workspace` | — | Create the workspace (nextmv-py's `init_app`). |
 | `push` | `init_workspace` | Push the fixture, with its progress events, the SDK's `uv` installed into the new FICO home, then a second push that takes every dependency from the cache (nextmv-py's `community_push`). |
 | `builds` | `push` | Create, check, get, list, update and delete builds (`versions`). |
-| `environments` | `builds` | Create two environments, check, get, list, update, lock and unlock them, and set the workspace's default (`instances`). |
-| `runs` | `environments` | Create runs with each input type (inline, uploaded, managed input), follow their logs, wait for them, read their information, input, logs and output, list and compare them. |
+| `instances` | `builds` | Create two instances, check, get, list, update, lock and unlock them, and set the workspace's default. |
+| `runs` | `instances` | Create runs with each input type (inline, uploaded, managed input), follow their logs, wait for them, read their information, input, logs and output, list and compare them. |
 | `clone_runs` | `runs` | Clone runs with and without a new input or configuration. |
 | `managed_inputs` | `runs` | Create managed inputs from a run and an upload, get, list, update, delete. |
-| `input_sets` | `environments`, `runs` | Create input sets from runs and managed inputs. |
+| `input_sets` | `instances`, `runs` | Create input sets from runs and managed inputs. |
 | `scenario_tests` | `input_sets` | Create, wait for, read, update and delete a scenario test. |
 | `acceptance_tests` | `input_sets` | Create, wait for, read, update and delete an acceptance test. |
-| `shadow_tests` | `environments` | Create, start, read, stop, update and delete a shadow test. |
+| `shadow_tests` | `instances` | Create, start, read, stop, update and delete a shadow test. |
 | `switchback_tests` | `shadow_tests` | The same for a switchback test, after the shadow test, so the two don't share runs. |
 | `secrets` | `push` | Create a secrets collection, run with it, get it (masked values), list, update and delete it. |
-| `ensembles` | `environments` | Create an ensemble definition, run it, get, list, update and delete it. |
-| `track_runs` | `environments` | Track external runs, read and delete one (Rust suite). |
+| `ensembles` | `instances` | Create an ensemble definition, run it, get, list, update and delete it. |
+| `track_runs` | `instances` | Track external runs, read and delete one (Rust suite). |
 | `local_sync` | `push` | Run the fixture locally, detached, and sync the run to the platform. |
-| `cleanup` | every stage | Delete the environments and the workspace, even when a stage failed; print the workspace ID if that fails. |
+| `cleanup` | every stage | Delete the instances and the workspace, even when a stage failed; print the workspace ID if that fails. |
 
 - **Stages run in parallel** where nextmv-py's `@needs` allow, on a thread pool (`concurrent.futures`), as the Rust suite does with `tokio::join!`. So the suite also tests the SDK from many threads at once, and takes minutes, not the sum of its stages.
-- **It is the Rust suite's, stage for stage.** Where that suite found the platform differs from nextmv-py's (masked secrets, the shadow test's baseline environment, deleting a tracked run, since the platform refuses to delete a run that an experiment holds), the Python suite does what the Rust one does, and says so in a comment.
+- **It is the Rust suite's, stage for stage.** Where that suite found the platform differs from nextmv-py's (masked secrets, the shadow test's baseline instance, deleting a tracked run, since the platform refuses to delete a run that an experiment holds), the Python suite does what the Rust one does, and says so in a comment.
 - `just integration [json|multi_file]` runs it; it is marked `integration`, which pytest skips by default.
 - `.github/workflows/integration.yml` runs each suite in its own job, as the Rust SDK's does, with the `FICO_API_KEY` repository secret, on pushes to `main` and by hand, without `cancel-in-progress`, since a cancelled run leaves its workspaces behind.
 
@@ -628,9 +628,9 @@ Each check is a `just` recipe, a pre-push hook and a CI job of the same name, as
 Every task follows them, without exception.
 
 1. **Named for the task** (R11).
-    - Branch: the task's name in kebab case, e.g. `environments`, after the number of the task's GitHub issue when there is one, e.g. `12-environments`.
-    - Commits: every commit pushed on the branch has an imperative subject under 72 characters, e.g. `Add the environment models`.
-    - PR title: `Wave N — <name>`, the task's name, e.g. `Wave 4 — Environments`.
+    - Branch: the task's name in kebab case, e.g. `instances`, after the number of the task's GitHub issue when there is one, e.g. `12-instances`.
+    - Commits: every commit pushed on the branch has an imperative subject under 72 characters, e.g. `Add the instance models`.
+    - PR title: `Wave N — <name>`, the task's name, e.g. `Wave 4 — Instances`.
     - PR description: its first line is `Closes #N.` when the task has a GitHub issue.
 2. **One git worktree per task:** `git worktree add ../python-sdk-<branch> -b <branch> origin/main`, removed with `git worktree remove ../python-sdk-<branch>` after the merge.
 3. **The Rust SDK at the pin is the source of truth** (R2). A Rust SDK behavior that looks wrong is reported to the Rust SDK and fixed there, never worked around in Python (R1).
@@ -655,19 +655,19 @@ Tasks that are not about a noun (bootstrap, CI, scaffolding, runtime, executor, 
 The scaffold (Wave 2) writes the whole bridge, working: every `bind!` declaration of `platform.rs`, `local.rs` and `modules.rs` from the Rust signatures at the pin (§5.2), and the hand-written bindings as stubs. On the Python side, it writes every shared file once, so that later tasks never edit them: `fico_sdk/__init__.py`, `errors.py`, `_models.py`, `_convert.py`, `decision/__init__.py`, `platform.py`, `local.py` and `_core.pyi`, which types every binding. Every noun's mixin and types module exists, nearly empty, with a TODO naming the task that writes it, so each task writes its models and methods in its own files:
 
 ```python
-# python/fico_sdk/decision/_platform/environment.py
-class EnvironmentMixin(_PlatformBase):
-    """The environment methods of `Platform`."""
+# python/fico_sdk/decision/_platform/instance.py
+class InstanceMixin(_PlatformBase):
+    """The instance methods of `Platform`."""
 
-    # TODO(environments): add the environment methods: `create_environment`, `get_environment`,
-    # `environment_exists`, `list_environments`, `update_environment` and `delete_environment`.
+    # TODO(instances): add the instance methods: `create_instance`, `get_instance`,
+    # `instance_exists`, `list_instances`, `update_instance` and `delete_instance`.
 ```
 
 ```python
-# python/fico_sdk/decision/_types/environment.py
+# python/fico_sdk/decision/_types/instance.py
 __all__: list[str] = []
 
-# TODO(environments): add the environment models and enums.
+# TODO(instances): add the instance models and enums.
 ```
 
 `decision/__init__.py` re-exports each types module with `*` and adds its `__all__`, so a task adds names only in its own file's `__all__`. The root modules that a task owns (`config.py`, `auth.py`, `cache.py`, `uv.py`, `mcp.py`, `tool.py`, `decision/manifest.py`, `decision/runtime.py`) are its own to create.
@@ -755,7 +755,7 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
-| Environments | `_platform/environment.py`, `_types/environment.py` | Reference slice, Shared run types and polling |
+| Instances | `_platform/instance.py`, `_types/instance.py` | Reference slice, Shared run types and polling |
 | Input sets and managed inputs | `_platform/{input_set,managed_input}.py`, `_types/input_set.py` | Reference slice, Shared run types and polling |
 | Ensembles | `_platform/ensemble.py`, `_types/ensemble.py` | Reference slice |
 | Secrets | `_platform/secrets.py`, `_types/secrets.py`, with `SecretStr` values and `without_values()` | Reference slice |
@@ -778,7 +778,7 @@ Every task is titled `Wave N — <name>` and lists its direct blockers. Each can
 
 | Task | Owns | Blocked by |
 | --- | --- | --- |
-| Live integration suite | §7.3: nextmv-py's full feature run-through, stage for stage, in `tests/integration/`, with its fixtures, `.github/workflows/integration.yml` and the `integration` recipe | Reference slice, and the Wave 4 tasks its stages use: Environments to Scenario tests, and Platform runs to Local runs and the executor |
+| Live integration suite | §7.3: nextmv-py's full feature run-through, stage for stage, in `tests/integration/`, with its fixtures, `.github/workflows/integration.yml` and the `integration` recipe | Reference slice, and the Wave 4 tasks its stages use: Instances to Scenario tests, and Platform runs to Local runs and the executor |
 | Release builds | §11.1: `.github/workflows/release.yml` with the seven targets, the sdist, the smoke tests and a skipped PyPI job, `CHANGELOG.md`. In Wave 5 by D20, though its blockers would allow it earlier | Both Wave 2 tasks |
 | Reference docs | §11.3: the generator, `just doc` with its hook and CI job (§8.2), the hand-off to the docs site. It documents what is finished when it lands, and everything by the release gate | Reference slice, Shared run types and polling |
 
@@ -907,7 +907,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **Errors:** `ToolError` and `ToolErrorKind` (`INVALID_ARGUMENTS`, `PANICKED`) live in `fico_sdk.tool`, as Rust's live in `tool.rs`, not in `errors.py`. `ToolError` has `kind` and `reason`, the message that the Rust variant holds. No tool panics on purpose, so `_core._testing.tool_error` raises each kind.
     - **Tests:** the servers run in child processes, since the stdio one owns the process's stdin and stdout and neither returns while it serves. `tests/test_mcp.py` writes an API key profile on the mock server into the temporary `FICO_HOME`, and unsets `FICO_PROFILE`, `FICO_ENDPOINT` and `FICO_API_KEY`. The tool counts are the Rust SDK's own: over stdio, 20 (default), 4 (minimal), 101 (granular) and 119 (granular with `admin`); over HTTP, 15 (default).
 
-* **Environments** (Wave 4): To do.
+* **Instances** (Wave 4): To do.
 
 * **Input sets and managed inputs** (Wave 4): To do.
 
