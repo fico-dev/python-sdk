@@ -1,7 +1,10 @@
 import json
 import os
+import stat
+import subprocess
 import sys
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -14,6 +17,7 @@ from fico_sdk.decision import (
     PollingOptions,
     Run,
     RunComparison,
+    RunCreated,
     RunInformation,
     RunLog,
     RunResult,
@@ -482,3 +486,265 @@ def test_clone_run_needs_an_input_to_reuse(workspace: Workspace) -> None:
     workspace.run("local-a", "succeeded")
     with pytest.raises(InvalidError, match="no input to clone"):
         workspace.local.clone_run(run_id="local-a", src=workspace.src)
+
+
+# End to end, with shell-script workspaces, attached and detached
+
+SCRIPT_MANIFEST = "type: binary\nfiles: [main]\n"
+"""The manifest of a `binary` workspace with JSON input and output, whose entrypoint is the shell script `main`."""
+
+SOLVER = (
+    'input="$(cat)"\n'
+    "vehicles=$(printf '%s' \"$input\" | tr -cd '0-9')\n"
+    'echo "solving for $vehicles vehicles" >&2\n'
+    'printf \'{"solutions": [{"vehicles": %s}], "metrics": {"cost": %s.5}, "args": "%s", '
+    '"assets": [{"name": "cost", "content_type": "json", '
+    '"visual": {"schema": "plotly", "label": "cost", "type": "custom-tab"}, '
+    '"content": {"data": [{"type": "bar", "y": [%s]}]}}]}\' '
+    '"$vehicles" "$vehicles" "$*" "$vehicles"\n'
+)
+"""A workspace that solves a JSON input: it reads `vehicles`, logs to stderr, and prints its output with its
+arguments, metrics and a Plotly asset."""
+
+
+def executable(path: Path, body: str) -> Path:
+    """Write the shell script `body` to `path`, executable."""
+    path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return path
+
+
+def script_workspace(root: Path, home: Path, body: str, detached: bool) -> Workspace:
+    """A `binary` workspace whose entrypoint, `main`, is the shell script `body`."""
+    workspace = Workspace(root, home, SCRIPT_MANIFEST, detached=detached)
+    executable(workspace.src / "main", body)
+    return workspace
+
+
+MODES = pytest.mark.parametrize("detached", [False, True], ids=["attached", "detached"])
+
+
+@unix_only
+@MODES
+def test_runs_a_workspace_end_to_end(tmp_path: Path, home: Path, detached: bool) -> None:
+    workspace = script_workspace(tmp_path, home, SOLVER, detached)
+    local_ = workspace.local
+
+    created = local_.create_run(
+        src=workspace.src,
+        input={"vehicles": 2},
+        name="Monday",
+        description="Two vans.",
+        options={"duration": "10s"},
+    )
+    assert isinstance(created, RunCreated)
+    assert created.run_id.startswith("local-")
+    assert created.workspace_registered
+
+    run_id = created.run_id
+    result = workspace.wait(run_id)
+    assert (result.id, result.name, result.description) == (run_id, "Monday", "Two vans.")
+    assert result.metadata.status == RunStatus.SUCCEEDED
+    assert result.metadata.error == ""
+    assert result.metadata.duration > 0
+    assert result.metadata.output_size > 0
+    assert result.metadata.metrics == {"cost": 2.5}
+    assert result.error_log is None
+    assert result.output is not None
+    assert result.output["solutions"] == [{"vehicles": 2}]
+    assert result.output["args"] == "-duration 10s"
+
+    # Python may warn on stderr before the executor starts the workspace.
+    assert local_.get_run_logs(run_id=run_id, src=workspace.src).log.endswith("solving for 2 vehicles\n")
+    assert local_.get_run_input(run_id=run_id, src=workspace.src) == {"vehicles": 2}
+    information = local_.get_run_information(run_id=run_id, src=workspace.src)
+    assert information.metadata.status == RunStatus.SUCCEEDED
+
+    # Finalizing the run rendered its visuals.
+    visuals = workspace.run_dir(run_id) / "visuals"
+    assert (visuals / "cost.html").is_file()
+    paths = local_.get_run_visuals(run_id=run_id, src=workspace.src)
+    assert [path.name for path in paths] == ["cost.html"]
+    assert paths[0].samefile(visuals / "cost.html")
+
+    # A clone with another input, compared with the original.
+    clone = local_.clone_run(run_id=run_id, src=workspace.src, input={"vehicles": 4})
+    assert not clone.workspace_registered
+    cloned = workspace.wait(clone.run_id)
+    assert cloned.metadata.status == RunStatus.SUCCEEDED
+    assert cloned.name == "Monday clone"
+    assert cloned.output is not None
+    assert cloned.output["solutions"] == [{"vehicles": 4}]
+    assert cloned.output["args"] == "-duration 10s"
+    assert cloned.metadata.tracking is not None
+    assert cloned.metadata.tracking.cloned_run_id == run_id
+
+    comparison = local_.compare_runs(run_ids=[run_id, clone.run_id], src=workspace.src)
+    assert comparison.metrics is not None
+    cost = comparison.metrics["cost"]
+    assert cost.has_differences
+    assert cost.values == {run_id: 2.5, clone.run_id: 4.5}
+    assert comparison.metadata["cloned_run_id"].values[clone.run_id] == run_id
+
+    runs = local_.list_runs(src=workspace.src)
+    assert sorted(run.id for run in runs) == sorted([run_id, clone.run_id])
+    assert all(run.status == RunStatus.SUCCEEDED for run in runs)
+    assert local_.list_runs(src=workspace.src, status=RunStatus.FAILED) == []
+
+
+@unix_only
+@MODES
+def test_runs_a_failing_workspace_end_to_end(tmp_path: Path, home: Path, detached: bool) -> None:
+    workspace = script_workspace(tmp_path, home, "cat > /dev/null\necho broken >&2\nexit 3", detached)
+
+    created = workspace.local.create_run(src=workspace.src, input={})
+    result = workspace.wait(created.run_id)
+
+    assert result.metadata.status == RunStatus.FAILED
+    assert result.error_log is not None
+    assert result.error_log.error == FAILED
+    assert result.output is None
+    assert workspace.local.get_run_visuals(run_id=created.run_id, src=workspace.src) == []
+    logs = workspace.local.get_run_logs(run_id=created.run_id, src=workspace.src).log
+    assert "broken\n" in logs
+    if detached:
+        # The executor reports the workspace's exit on its stderr, the run's logs.
+        assert "failed with exit code 3" in logs
+
+
+@unix_only
+@MODES
+def test_runs_a_python_workspace_with_the_uv_of_fico_uv(
+    tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch, detached: bool
+) -> None:
+    workspace = Workspace(tmp_path, home, "type: python\nfiles: [main.py]\n", detached=detached)
+    (workspace.src / "main.py").write_text(
+        "import json\n"
+        "import sys\n"
+        "data = json.load(sys.stdin)\n"
+        "print(f\"solving for {data['vehicles']} vehicles\", file=sys.stderr)\n"
+        'json.dump({"solutions": [{"vehicles": data["vehicles"]}], "args": sys.argv[1:]}, sys.stdout)\n',
+        encoding="utf-8",
+    )
+    calls = tmp_path / "uv-calls.txt"
+    # A fake `uv run`: it records its arguments, drops `run` and the requirements, and runs the rest with this Python.
+    uv = executable(
+        tmp_path / "uv",
+        f'printf \'%s\\n\' "$@" > "{calls}"\n'
+        "shift\n"
+        'while [ "$1" = "--with" ] || [ "$1" = "--with-requirements" ]; do shift 2; done\n'
+        f'exec "{sys.executable}" "$@"',
+    )
+    monkeypatch.setenv("FICO_UV", str(uv))
+
+    created = workspace.local.create_run(src=workspace.src, input={"vehicles": 3}, options={"duration": "5s"})
+    result = workspace.wait(created.run_id)
+
+    assert result.metadata.status == RunStatus.SUCCEEDED, workspace.local.get_run_logs(
+        run_id=created.run_id, src=workspace.src
+    ).log
+    assert result.output == {"solutions": [{"vehicles": 3}], "args": ["-duration", "5s"]}
+    args = calls.read_text(encoding="utf-8").splitlines()
+    assert args[0] == "run"
+    assert any(arg.endswith("main.py") for arg in args)
+    logs = workspace.local.get_run_logs(run_id=created.run_id, src=workspace.src).log
+    assert logs.endswith("solving for 3 vehicles\n")
+
+
+CREATOR = """
+import sys
+from fico_sdk.decision import Local
+
+created = Local(home=sys.argv[1]).create_run(src=sys.argv[2], input={"vehicles": 2})
+sys.stdout.write(created.run_id)
+"""
+"""A Python process that starts a detached local run and exits."""
+
+WAITER = """cat > /dev/null
+tries=0
+while [ ! -f "$GO_FILE" ]; do
+  tries=$((tries + 1))
+  [ "$tries" -gt 600 ] && exit 9
+  sleep 0.05
+done
+echo '{"done": true}'"""
+"""A workspace that waits, up to 30 seconds, for the file that `GO_FILE` names, then succeeds."""
+
+
+@unix_only
+def test_a_detached_run_finishes_after_the_process_that_started_it_exits(tmp_path: Path, home: Path) -> None:
+    workspace = script_workspace(tmp_path, home, WAITER, detached=True)
+    go = tmp_path / "go"
+
+    creator = subprocess.run(
+        [sys.executable, "-c", CREATOR, str(home), str(workspace.src)],
+        env={**os.environ, "GO_FILE": str(go)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert creator.returncode == 0, creator.stderr
+    assert creator.stderr == ""
+    run_id = creator.stdout
+
+    # The process that started the run is gone, and the run is still going.
+    status = workspace.local.get_run_information(run_id=run_id, src=workspace.src).metadata.status
+    assert not status.is_terminal()
+    go.touch()
+
+    result = workspace.wait(run_id)
+    assert result.metadata.status == RunStatus.SUCCEEDED
+    assert result.output == {"done": True}
+
+
+def wait_for_file(path: Path, timeout: float = 30) -> str:
+    """Return the text of the file at `path` once it exists, waiting up to `timeout` seconds."""
+    deadline = time.monotonic() + timeout
+    while not path.exists():
+        assert time.monotonic() < deadline, f"{path} never appeared"
+        time.sleep(0.02)
+    return path.read_text(encoding="utf-8")
+
+
+@unix_only
+def test_the_executor_runs_the_payload_on_its_stdin_and_writes_nothing_to_stdout(tmp_path: Path, home: Path) -> None:
+    workspace = script_workspace(tmp_path, home, "cat > /dev/null\necho '{\"done\": true}'\necho working >&2", True)
+    # A host whose executor only records the run that the Rust SDK sends it.
+    record = tmp_path / "payload.json"
+    recorder = 'cat > "$0.part"; mv "$0.part" "$0"'
+    host = _core.Local(home, None, ("/bin/sh", ["-c", recorder, str(record)]))
+    created = RunCreated.model_validate_json(
+        _core.local_create_run(host, None, workspace.src, b"{}", None, None, None, None, None, b"{}")
+    )
+    payload = wait_for_file(record)
+    assert workspace.information_file(created.run_id)["metadata"]["status_v2"] == "queued"
+
+    executor = subprocess.run(
+        [sys.executable, "-P", "-m", "fico_sdk.decision._executor"],
+        input=payload,
+        cwd=workspace.src,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert (executor.returncode, executor.stdout, executor.stderr) == (0, "", "")
+    result = workspace.local.get_run(run_id=created.run_id, src=workspace.src)
+    assert result.metadata.status == RunStatus.SUCCEEDED
+    assert result.output == {"done": True}
+    assert workspace.local.get_run_logs(run_id=created.run_id, src=workspace.src).log == "working\n"
+
+
+def test_the_executor_reports_a_payload_that_is_not_utf_8() -> None:
+    executor = subprocess.run(
+        [sys.executable, "-P", "-m", "fico_sdk.decision._executor"],
+        input=b"\xff\xfe",
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+    assert executor.returncode == 1
+    assert executor.stdout == b""
+    assert b"utf-8" in executor.stderr
