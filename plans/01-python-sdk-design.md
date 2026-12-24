@@ -233,7 +233,7 @@ class RunMixin(_PlatformBase):
 
 Rules:
 
-- **Parameters.** A params struct's fields become the method's parameters, in the struct's order, with path IDs first, as in Rust. A required Rust field is a required parameter; an `Option` is `X | None = None`; a field with a Rust default (`bool` false, an empty map) has that default (D6).
+- **Parameters.** A params struct's fields become the method's parameters, in the struct's order, with path IDs first, as in Rust. A required Rust field is a required parameter; an `Option` is `X | None = None`; a field with a Rust default (`bool` false, an empty map) has that default (D6). A timestamp field, an RFC 3339 `String` in Rust, takes `datetime | str`: a `datetime` crosses as its `isoformat()`, and a string as it is, so the Rust SDK checks both (D19).
 - **Returns.** A model, a list of them or free JSON is parsed by a cached `pydantic.TypeAdapter` (`_parse`), in Pydantic's Rust core (D4); `()`, `bool`, strings and paths cross natively, as `None`, `bool`, `str` and `Path`. `Option<T>` is `T | None`, and `Vec<T>` is `list[T]`.
 - **The runtime.** One multi-threaded tokio runtime per process, started on first use, holds every call (R10). It records the process it started in, so the first call in a forked child starts a new one, and leaves the copy alone, which has no threads. On macOS, a child forked from a process that used libdispatch, as Rust's threads do, can't use it, so Python starts processes with `spawn` there.
 - **Sync calls** detach from the interpreter (`py.detach`) for the whole call, so other Python threads run, and the free-threaded build never waits on it. The future runs on the runtime; the calling thread only waits for its result. A call made on Python's main thread also wakes every 50 ms to run `py.check_signals()`, since Python handles signals only there: a Ctrl-C raises `KeyboardInterrupt` and drops the future, which cancels the Rust call (push's commands are killed with their process group, a poll stops). A call made on another thread wakes only when its result is ready, as Python can't interrupt it anyway. The bridge installs no signal handler of its own.
@@ -909,7 +909,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Instances** (Wave 4): To do.
 
-* **Input sets and managed inputs** (Wave 4): To do.
+* **Input sets and managed inputs** (Wave 4): ✅ Done. As built:
+    - **Pin:** `fico-sdk` 0.0.3, which renames every environment item of the Rust SDK to instance and adds no other public item, so this task moved the pin (§9.1, rule 5) and renamed them everywhere: the bindings (`platform_create_instance`, …, and the `instance_id` parameters), `_core.pyi`, `DEFAULT_INSTANCE_ID` and `LATEST_INSTANCE_ID`, the Instances task's stubs (`_platform/instance.py`, `_types/instance.py`, `TODO(instances)`), `Workspace.default_instance_id` (API: `default_instance`) and `default_experiment_instance`, and `instance_id` on `Metadata`, `RunInformation` and `SyncedRun`. The wire names are unchanged; `default_experiment_instance` and `SyncedRun.instance_id` now have no alias, as in Rust. `cargo update -p fico-sdk` moved no other crate.
+    - **Models:** `InputSet` is frozen (`#[non_exhaustive]`); `ManagedInput` is mutable, since `inputs` takes a list of them, and every field but its ID is optional. `InputSet.workspace_id` is the wire `app_id`. Their timestamps are `datetime`.
+    - **Methods:** one binding call each. `create_input_set`'s `start_time` and `end_time` take `datetime | str` (§5.2): a `datetime` crosses as its `isoformat()` (`_timestamp` in `_platform/input_set.py`), so one without a time zone is the Rust SDK's `InvalidError`. The sources and limits (one source, at most 20 `run_ids`, at most 1,000 inputs or `maximum_runs`) and the `default` instance, which reads the workspace first, are the Rust SDK's. `create_managed_input` takes `content_format: ContentFormat | None`; `ContentFormat.UNKNOWN` is a plain `ValueError` from the bridge, as for the manifest functions.
+    - **Tests:** `tests/test_decision_platform_{input_set,managed_input}.py`, with the reference slice's pattern, and the samples in `tests/drift/samples/input_set.json`, whose first `InputSet` and `ManagedInput` are the full ones.
+    - **Bridge:** unchanged but for the rename: the scaffold's bindings were enough.
 
 * **Ensembles** (Wave 4): To do.
 
