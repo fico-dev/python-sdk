@@ -65,9 +65,11 @@ class Secret(FicoModel):
     """
     A secret, and where a run finds it.
 
-    Its `repr()`, `str()` and validation errors never show the value:
-    `value.get_secret_value()` returns it, and `to_dict()`, `to_json()` and
-    the methods that take a secret send it.
+    Its `repr()`, `str()` and validation error messages never show the value
+    (`ValidationError.errors()` and `json()` still include the input: pass
+    `include_input=False`). `value.get_secret_value()` returns it, and
+    `to_dict()`, `to_json()` and the methods that take a secret send it.
+    Assigning a string to `value` stores a `SecretStr`.
 
     You can import `Secret` directly from `fico_sdk.decision`:
 
@@ -97,7 +99,7 @@ class Secret(FicoModel):
     {'type': 'env', 'location': 'MAP_API_KEY', 'value': 'key-123'}
     """
 
-    model_config = ConfigDict(hide_input_in_errors=True, json_schema_extra=_value_as_in_rust)
+    model_config = ConfigDict(hide_input_in_errors=True, validate_assignment=True, json_schema_extra=_value_as_in_rust)
 
     secret_type: SecretType = Field(validation_alias=AliasChoices("type", "secret_type"), serialization_alias="type")
     """How a run receives the secret (API: `type`)."""
@@ -180,8 +182,8 @@ class SecretsCollection(SecretsCollectionSummary):
     On the wire it is one object: the fields of `SecretsCollectionSummary`
     plus `secrets`, so `collection.collection_id` reads the collection's ID.
     `Platform.get_secrets` returns it, with each value masked by the
-    platform. Its `repr()`, `str()` and validation errors never show the
-    values.
+    platform. Its `repr()`, `str()` and validation error messages never show
+    the values.
 
     You can import `SecretsCollection` directly from `fico_sdk.decision`:
 

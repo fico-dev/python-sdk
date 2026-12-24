@@ -106,5 +106,7 @@ _Secret: TypeAlias = Annotated[SecretStr, PlainSerializer(_reveal, return_type=s
 """A `SecretStr` that `repr()` hides, and that serializes to its real value.
 
 A model with a field of this type, or with a model that has one, also sets `hide_input_in_errors`: Pydantic takes it
-from the model being validated, not from the nested one, and a `ValidationError` would show the input otherwise.
+from the model being validated, not from the nested one, and a `ValidationError` message would show the input otherwise.
+A mutable one also sets `validate_assignment`, so that assigning a plain string makes a `SecretStr`. The setting hides
+the input in the message only: `ValidationError.errors()` and `json()` still include it, unless `include_input=False`.
 """

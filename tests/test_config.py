@@ -440,6 +440,22 @@ def test_validation_errors_never_show_an_api_key(model: type[BaseModel], data: o
     assert API_KEY not in repr(caught.value)
 
 
+def test_assigning_a_string_to_an_api_key_keeps_it_hidden() -> None:
+    profile = ApiKeyProfile(api_key=SecretStr(API_KEY))
+    profile.api_key = OTHER_KEY  # type: ignore[assignment]
+    assert OTHER_KEY not in repr(profile)
+    assert profile.to_dict()["api_key"] == OTHER_KEY
+    env = Env(api_key=SecretStr(API_KEY))
+    env.api_key = OTHER_KEY  # type: ignore[assignment]
+    assert OTHER_KEY not in repr(env)
+    assert env.to_dict()["api_key"] == OTHER_KEY
+    settings = Config()
+    settings.profiles = {"dev": {"auth_type": "api_key", "api_key": OTHER_KEY}}  # type: ignore[dict-item]
+    assert isinstance(settings.profiles["dev"], ApiKeyProfile)
+    assert OTHER_KEY not in repr(settings)
+    assert settings.to_dict()["profiles"]["dev"]["api_key"] == OTHER_KEY
+
+
 def test_models_write_the_real_api_key_for_the_rust_sdk() -> None:
     profile = ApiKeyProfile(api_key=SecretStr(API_KEY))
     assert profile.to_dict() == {"auth_type": "api_key", "api_key": API_KEY}

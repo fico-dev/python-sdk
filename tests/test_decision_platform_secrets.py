@@ -321,6 +321,16 @@ def test_a_collection_is_frozen_and_a_secret_is_mutable() -> None:
     assert secret.location == "TRAFFIC_TOKEN"
 
 
+def test_assigning_a_string_to_a_secret_value_keeps_it_hidden() -> None:
+    secret = secrets()[0]
+    secret.value = "key-999"  # type: ignore[assignment]
+    assert "key-999" not in repr(secret)
+    assert secret.to_dict()["value"] == "key-999"
+    with pytest.raises(ValidationError) as caught:
+        secret.value = 5  # type: ignore[assignment]
+    assert "input_value" not in str(caught.value)
+
+
 def test_requests_and_to_dict_carry_the_real_values() -> None:
     secret = secrets()[0]
     assert secret.to_dict() == {"type": "env", "location": "MAP_API_KEY", "value": "key-123"}
