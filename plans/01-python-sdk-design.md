@@ -913,7 +913,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Ensembles** (Wave 4): To do.
 
-* **Secrets** (Wave 4): ✅ Done. As built:
+* **Secrets** (Wave 4): ✅ Done ([#20](https://github.com/fico-dev/python-sdk/pull/20)). As built:
     - **Methods:** `create_secrets(workspace_id, secrets, collection_id=None, name=None, description=None)`: `secrets` is required, so it comes before the optional fields, unlike its place in `SecretsCreateParams` (R6); the bridge's arguments keep the Rust order. `update_secrets(workspace_id, collection_id, name=None, description=None, secrets=None, keep_existing=False)`. The generated ID, every check and the update's `PATCH` operations are the Rust SDK's.
     - **Models:** `SecretType` (an `OrUnknown`), `Secret`, mutable, `SecretsCollectionSummary`, frozen, and `SecretsCollection`, which inherits from it, as Rust flattens the summary into it. `without_values()` returns a copy, from `_core.secrets_collection_without_values`.
     - **`Secret.value`** is `_Secret | None = None`: serde reads a missing or `null` value as `None`, as `without_values()` leaves it. Its JSON Schema is a required string, as Rust's `#[schemars(required)]` writes it, through a model-level `json_schema_extra`, so the drift test matches. `secret_type` (API: `type`) and `location` are required, as serde requires them.
