@@ -347,7 +347,7 @@ def test_repr_never_shows_the_provider_config() -> None:
 
 def test_validation_errors_never_show_the_provider_config() -> None:
     with pytest.raises(ValidationError) as caught:
-        Integration.from_dict({**INTEGRATION, "created_at": "not a time"})
+        Integration.from_dict({"provider_config": {"client_secret": "example-client-secret"}})
     assert "example-client-secret" not in str(caught.value)
 
 
