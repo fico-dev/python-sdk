@@ -8,7 +8,7 @@ read with `pydantic_core.from_json`.
 """
 
 from collections.abc import Sequence
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar, cast, overload
 
 import pydantic_core
 from pydantic import BaseModel, TypeAdapter
@@ -41,6 +41,12 @@ def _parse_any(data: bytes) -> Any:  # noqa: ANN401
     return pydantic_core.from_json(data)
 
 
+@overload
+def _json(value: None) -> None: ...
+@overload
+def _json(value: BaseModel | Sequence[BaseModel]) -> bytes: ...
+@overload
+def _json(value: object) -> bytes | None: ...
 def _json(value: object) -> bytes | None:
     """
     Write `value` as JSON bytes for the bridge, or `None` for `None`.
