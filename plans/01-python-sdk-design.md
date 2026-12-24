@@ -926,7 +926,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Account and SSO** (Wave 4): To do.
 
-* **Integrations** (Wave 4): ✅ Done. As built:
+* **Integrations** (Wave 4): ✅ Done ([#30](https://github.com/fico-dev/python-sdk/pull/30)). As built:
     - **Models:** every type of the Rust SDK's `decision/types/integration.rs`, in `_types/integration.py`. `Integration` and `IntegrationHealth` are frozen; the four enums subclass `OrUnknown`, `IntegrationHealthStatus` too, whose Rust `Unknown` is `#[serde(other)]`. `executable_types` defaults to `[]` and is always written, as in Rust.
     - **`provider_config`** is `Any`, as Rust's `Value`. Rust's `Debug` doesn't redact it, so it is no `SecretStr`; since it can hold the provider's credentials, `repr()` leaves it out and `Integration` hides its input in validation errors (§5.4). `without_provider_config()` sends `to_json()` to the scaffold's binding.
     - **Parameters:** required ones first (R6): `create_integration(integration_type, executable_types, provider, provider_config, integration_id=None, name=None, description=None, is_global=False, workspace_ids=(), exist_ok=False)`. `workspace_ids` is a `Sequence[str]` that defaults to `()`, Rust's empty `Vec`, since ruff's B006 refuses a `[]` default; the other lists are `Sequence`s too. Required lists and JSON are written with `pydantic_core.to_json`, which always returns bytes, as the binding's required arguments need.
