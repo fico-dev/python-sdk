@@ -154,6 +154,18 @@ def test_create_switchback_refuses_a_duration_that_is_not_a_number(server: MockS
     assert server.requests == []
 
 
+@pytest.mark.parametrize("units", [-1, 2**33, 2.5])
+def test_create_switchback_refuses_units_that_are_not_a_u32(server: MockServer, units: object) -> None:
+    with pytest.raises(ValueError, match="units"):
+        platform(server).create_switchback(
+            workspace_id="routing",
+            comparison=COMPARISON,
+            unit_duration_minutes=60,
+            units=units,  # type: ignore[arg-type]
+        )
+    assert server.requests == []
+
+
 def test_create_switchback_accepts_the_bounds_of_the_ranges(server: MockServer) -> None:
     server.respond(Response.json(CREATED), Response.json(CREATED))
     root = platform(server)

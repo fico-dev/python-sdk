@@ -72,6 +72,10 @@ class SwitchbackMixin(_PlatformBase):
             and 10080, `units` is not between 1 and 1000, or `start` is not
             an RFC 3339 timestamp, as a `datetime` without a time zone is
             not.
+        ValueError
+            Before any request, if `unit_duration_minutes` is not a finite
+            number, or `units` is not a non-negative integer that fits in 32
+            bits, as the bridge reads them.
         StatusError
             If the platform answers with an error status. See `Platform`
             for the errors that every method raises.
