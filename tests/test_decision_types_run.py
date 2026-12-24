@@ -92,7 +92,7 @@ def test_models_read_wire_and_attribute_names_and_write_wire_names() -> None:
     by_wire = Metadata.model_validate(metadata(legacy="ignored", status="running"))
     by_name = Metadata(
         workspace_id="routing",
-        environment_id="production",
+        instance_id="production",
         build_id="v1",
         created_at=datetime(2026, 10, 7, 14, 19, 2, tzinfo=UTC),
         duration=5021,
