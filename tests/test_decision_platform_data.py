@@ -47,8 +47,8 @@ def test_upload_data_sends_a_file_as_it_is(server: MockServer, tmp_path: Path) -
 def test_upload_data_packs_a_directory(server: MockServer, tmp_path: Path) -> None:
     data_dir = tmp_path / "inputs"
     (data_dir / "nested").mkdir(parents=True)
-    (data_dir / "stops.csv").write_text("id\na\n")
-    (data_dir / "nested" / "depots.csv").write_text("id\nd\n")
+    (data_dir / "stops.csv").write_bytes(b"id\na\n")
+    (data_dir / "nested" / "depots.csv").write_bytes(b"id\nd\n")
     server.respond(Response(200))
     platform(server).upload_data(upload_url=upload_url(server), data_dir=data_dir)
 

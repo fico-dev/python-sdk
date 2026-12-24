@@ -491,7 +491,7 @@ def test_create_run_uploads_an_input_file(server: MockServer, bucket: MockServer
 def test_create_run_uploads_an_input_dir(server: MockServer, bucket: MockServer, tmp_path: Path) -> None:
     input_dir = tmp_path / "inputs"
     input_dir.mkdir()
-    (input_dir / "stops.csv").write_text("id\na\n")
+    (input_dir / "stops.csv").write_bytes(b"id\na\n")
     server.respond(upload_url(bucket), CREATED)
     bucket.respond(Response(200))
     platform(server).create_run(workspace_id="routing", input_dir=input_dir)
@@ -628,7 +628,7 @@ def test_clone_run_with_the_defaults(server: MockServer) -> None:
 def test_clone_run_uploads_a_new_input_dir(server: MockServer, bucket: MockServer, tmp_path: Path) -> None:
     input_dir = tmp_path / "inputs"
     input_dir.mkdir()
-    (input_dir / "stops.csv").write_text("id\nb\n")
+    (input_dir / "stops.csv").write_bytes(b"id\nb\n")
     server.respond(Response.json(cloned()), upload_url(bucket), CREATED)
     bucket.respond(Response(200))
     platform(server).clone_run(workspace_id="routing", run_id="run-1", input_dir=str(input_dir))
@@ -746,8 +746,8 @@ def test_track_run_from_directories(server: MockServer, bucket: MockServer, tmp_
     inputs, outputs = tmp_path / "inputs", tmp_path / "outputs"
     inputs.mkdir()
     outputs.mkdir()
-    (inputs / "stops.csv").write_text("id\na\n")
-    (outputs / "routes.csv").write_text("vehicle\ntruck-1\n")
+    (inputs / "stops.csv").write_bytes(b"id\na\n")
+    (outputs / "routes.csv").write_bytes(b"vehicle\ntruck-1\n")
     server.respond(upload_url(bucket, 0), upload_url(bucket, 1), CREATED)
     bucket.respond(Response(200), Response(200))
     platform(server).track_run(
