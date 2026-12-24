@@ -915,7 +915,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Secrets** (Wave 4): To do.
 
-* **Shadow tests** (Wave 4): To do.
+* **Shadow tests** (Wave 4): ✅ Done. As built:
+    - **Pin:** `fico-sdk` 0.0.3, whose shadow types name instances, not environments (`TestComparison.baseline_instance_id`). 0.0.3 renames environments to instances everywhere and adds no public item, so the bridge, `_core.pyi` and the Python names follow it: `platform_create_instance` and the other instance bindings, the params fields (`instance_id`, `baseline_instance_id`, `default_instance_id`, `default_experiment_instance`), `DEFAULT_INSTANCE_ID` and `LATEST_INSTANCE_ID`, `Instance`, `InstanceConfiguration` and `ComparisonInstance` in `src/testing.rs`, and the `instance_id` of `Run`, `Metadata` and `SyncedRun`. The wire format is unchanged. The environment stubs are now `_platform/instance.py` (`InstanceMixin`) and `_types/instance.py`, still marked `TODO(instances)`, and §13's Environments task is Instances.
+    - **Models:** every type of `decision/types/shadow.rs`, in `_types/shadow.py`. `ShadowTest` and `ShadowTestMetadata` are frozen; `TestComparison`, `StartEvents` and `TerminationEvents` are input-side, so mutable, and their fields are required where serde requires them (`maximum_runs`, both comparison fields). The timestamps and the event times are `datetime` (§5.4): a `datetime` without a time zone is written without an offset, which the Rust SDK refuses as not RFC 3339 (`InvalidError`). `maximum_runs` is only unsigned: its 1 to 300 range is the Rust SDK's check (R1). `StopIntent` stays a plain `StrEnum`, without `UNKNOWN`, since the Rust enum has no `Unknown` variant, so it refuses other values.
+    - **Methods:** `create_shadow(workspace_id, comparisons, termination_events, shadow_id=None, name=None, description=None, start_events=None)`: the required params fields come before the optional ones (R6), and the binding still takes them in the struct's order. `stop_shadow` takes `intent` as a `StopIntent`, then `polling`. `_convert._json` has overloads, so a model or a list of models types as `bytes`, as the bindings of required arguments take them.
+    - **Tests:** `tests/test_decision_platform_shadow.py` imports `TestComparison` under another name, since pytest would collect a `Test…` class. The polling tests answer the metadata request, which `stop_shadow` and `delete_shadow` poll.
+    - **Samples:** `tests/drift/samples/shadow.json`; the first `ShadowTest` is a completed one with two runs, written as the Rust SDK emits them (no legacy `status`), and the method tests answer with it.
 
 * **Switchback tests** (Wave 4): To do.
 
