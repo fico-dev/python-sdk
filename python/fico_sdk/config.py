@@ -55,7 +55,6 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
-    SecretStr,
     SerializerFunctionWrapHandler,
     model_serializer,
     model_validator,
@@ -63,7 +62,7 @@ from pydantic import (
 
 from fico_sdk import _core
 from fico_sdk._convert import _parse, _parse_any
-from fico_sdk._models import FicoModel
+from fico_sdk._models import FicoModel, _Secret
 from fico_sdk.auth import Team
 from fico_sdk.errors import FicoError
 
@@ -125,14 +124,6 @@ API_KEY_ENV: Final[str] = _core.API_KEY_ENV
 
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 
-
-def _reveal(secret: SecretStr) -> str:
-    """Return the value of `secret`, which the bridge and `to_dict` write as it is."""
-    return secret.get_secret_value()
-
-
-_Secret: TypeAlias = Annotated[SecretStr, PlainSerializer(_reveal, return_type=str)]
-"""A `SecretStr` that `repr()` hides, and that serializes to its real value."""
 
 _Error: TypeAlias = Annotated[FicoError, PlainSerializer(str, return_type=str)]
 """A `FicoError` held as data, which serializes to its text."""
