@@ -58,7 +58,6 @@
           },
           "execution_class": "small",
           "runtime": "default",
-          "status": "succeeded",
           "status_v2": "succeeded",
           "experiment_id": "weather",
           "input_id": "run-1",
