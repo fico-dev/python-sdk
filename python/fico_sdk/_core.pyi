@@ -915,9 +915,15 @@ def config_list_profiles(home: StrPath | None) -> bytes: ...
 def config_create_profile(
     home: StrPath | None,
     name: str,
-    api_key: str,
+    api_key: str | None,
     endpoint: str | None,
+    auth_session: str | None,
+    sso_email: str | None,
+    oidc_discovery_url: str | None,
+    client_id: str | None,
+    team: str | None,
     make_default: bool,
+    on_login: Callable[[PendingLogin], object] | None,
 ) -> tuple[bytes, BaseException | None]: ...
 def config_delete_profile(
     home: StrPath | None, name: str, new_default: str | None
