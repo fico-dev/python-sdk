@@ -1,0 +1,179 @@
+{
+  "SwitchbackTest": [
+    {
+      "id": "switchback-1",
+      "name": "Rainy days",
+      "description": "Candidate against production.",
+      "created_at": "2026-10-13T14:00:00Z",
+      "updated_at": "2026-10-13T14:00:00Z",
+      "status": "started",
+      "started_at": "2026-10-14T00:00:00Z",
+      "comparison": {
+        "baseline_instance_id": "production",
+        "candidate_instance_id": "candidate"
+      },
+      "plan": {
+        "start": "2026-10-14T00:00:00Z",
+        "units": [
+          {
+            "duration_minutes": 60.0,
+            "instance_id": "candidate",
+            "index": 0
+          },
+          {
+            "duration_minutes": 60.0,
+            "instance_id": "production",
+            "index": 1
+          }
+        ]
+      },
+      "runs": [
+        {
+          "id": "run-1",
+          "user_email": "user@example.com",
+          "name": "",
+          "description": "",
+          "created_at": "2026-10-14T00:05:00Z",
+          "application_id": "routing",
+          "application_instance_id": "candidate",
+          "application_version_id": "v2",
+          "run_type": {
+            "type": "standard",
+            "definition_id": "",
+            "reference_id": ""
+          },
+          "execution_class": "small",
+          "runtime": "ghcr.io/nextmv-io/runtime/default:latest",
+          "status_v2": "succeeded",
+          "experiment_id": "switchback-1",
+          "switchback_experiment": {
+            "experiment_id": "switchback-1",
+            "plan_unit_index": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "switchback-1",
+      "name": "Rainy days",
+      "description": "Candidate against production.",
+      "created_at": "2026-10-13T14:00:00Z",
+      "updated_at": "2026-10-13T14:00:00Z",
+      "status": "draft",
+      "comparison": {
+        "baseline_instance_id": "production",
+        "candidate_instance_id": "candidate"
+      },
+      "plan": {
+        "start": "2026-10-14T00:00:00Z",
+        "units": [
+          {
+            "duration_minutes": 60.0,
+            "instance_id": "candidate",
+            "index": 0
+          },
+          {
+            "duration_minutes": 60.0,
+            "instance_id": "production",
+            "index": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "switchback-1",
+      "name": "Rainy days",
+      "description": "Candidate against production.",
+      "created_at": "2026-10-13T14:00:00Z",
+      "updated_at": "2026-10-13T14:00:00Z",
+      "status": "completed",
+      "started_at": "2026-10-14T00:00:00Z",
+      "comparison": {
+        "baseline_instance_id": "production",
+        "candidate_instance_id": "candidate"
+      },
+      "plan": {
+        "start": "2026-10-14T00:00:00Z",
+        "units": [
+          {
+            "duration_minutes": 60.0,
+            "instance_id": "candidate",
+            "index": 0
+          },
+          {
+            "duration_minutes": 60.0,
+            "instance_id": "production",
+            "index": 1
+          }
+        ]
+      },
+      "completed_at": "2026-10-15T00:00:00.250000Z",
+      "runs": []
+    },
+    {
+      "id": "switchback-1",
+      "name": "Rainy days",
+      "description": "Version 2 against production.",
+      "created_at": "2026-10-13T14:00:00Z",
+      "updated_at": "2026-10-13T15:00:00Z"
+    },
+    {}
+  ],
+  "SwitchbackTestMetadata": [
+    {
+      "id": "switchback-1",
+      "name": "Rainy days",
+      "description": "Candidate against production.",
+      "app_id": "routing",
+      "created_at": "2026-10-13T14:00:00Z",
+      "updated_at": "2026-10-13T14:00:00Z",
+      "status": "draft"
+    },
+    {}
+  ],
+  "TestComparisonSingle": [
+    {
+      "baseline_instance_id": "production",
+      "candidate_instance_id": "candidate"
+    }
+  ],
+  "SwitchbackPlan": [
+    {
+      "start": "2026-10-14T00:00:00Z",
+      "units": [
+        {
+          "duration_minutes": 60.0,
+          "instance_id": "candidate",
+          "index": 0
+        },
+        {
+          "duration_minutes": 60.0,
+          "instance_id": "production",
+          "index": 1
+        }
+      ]
+    },
+    {
+      "units": [
+        {
+          "duration_minutes": 7.5,
+          "instance_id": "candidate",
+          "index": 0
+        }
+      ]
+    },
+    {}
+  ],
+  "SwitchbackPlanUnit": [
+    {
+      "duration_minutes": 60.0,
+      "instance_id": "candidate",
+      "index": 0
+    },
+    {
+      "duration_minutes": 60.0,
+      "instance_id": "production",
+      "index": 1
+    }
+  ]
+}
