@@ -917,7 +917,11 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Shadow tests** (Wave 4): To do.
 
-* **Switchback tests** (Wave 4): To do.
+* **Switchback tests** (Wave 4): ✅ Done ([#25](https://github.com/fico-dev/python-sdk/pull/25)). As built:
+    - **Pin:** `fico-sdk` 0.0.3, which renames environments to instances. The bridge's declarations, `_core.pyi`, the constants (`DEFAULT_INSTANCE_ID`, `LATEST_INSTANCE_ID`), the stubs (`_platform/instance.py` and `_types/instance.py`, marked `TODO(instances)`), the done models' attributes (`Run`, `Metadata` and `SyncedRun`'s `instance_id`, `Workspace`'s `default_instance_id` and `default_experiment_instance`) and the workspace methods' parameters follow it; the wire names are unchanged. 0.0.3 adds no other public item. The earlier entries of this section keep the names they were built with.
+    - **Models:** `SwitchbackTest`, `SwitchbackTestMetadata`, `SwitchbackPlan` and `SwitchbackPlanUnit` are frozen; `TestComparisonSingle`, which `create_switchback` takes, is mutable, with both fields required, as serde reads them. Timestamps are `datetime`, and `SwitchbackPlanUnit.index` is `Annotated[int, Field(ge=0)]`.
+    - **Methods:** required parameters first (`comparison`, `unit_duration_minutes`, `units`), then the optional ones in Rust's order (R6). A required model argument crosses as `model.to_json().encode()`, since `_json` returns `bytes | None`. `start` takes `str | datetime`: a `datetime` is sent as its `isoformat()`, so the Rust SDK refuses one without a time zone (`InvalidError`). `intent` is the shadow types' `StopIntent`. A `nan` `unit_duration_minutes` is the bridge's plain `ValueError`, since JSON has no NaN, not the Rust SDK's `InvalidError`.
+    - **Tests:** `tests/test_decision_platform_switchback.py` imports `TestComparisonSingle` under another name, since pytest collects the `Test*` classes of a test module. The samples are in `tests/drift/samples/switchback.json`; the first `SwitchbackTest` is a started test with a run, as `get_switchback` returns it.
 
 * **Acceptance tests** (Wave 4): To do.
 
