@@ -16,6 +16,7 @@ __all__ = [
     "ACCOUNT_HEADER",
     "API_KEY_ENV",
     "Client",
+    "DEFAULT_CONSOLE_URL",
     "DEFAULT_ENDPOINT",
     "DEFAULT_ENVIRONMENT_ID",
     "DEFAULT_SESSION",
@@ -347,6 +348,9 @@ def platform_update_build(
 def platform_delete_build(root: Platform, workspace_id: str, build_id: str) -> None: ...
 
 # console.rs
+DEFAULT_CONSOLE_URL: Final[str | None]
+"""The console's base URL that `Platform` starts from, without a trailing `/`."""
+
 def platform_run_console_url(root: Platform, workspace_id: str, run_id: str) -> str | None: ...
 def platform_workspace_console_url(root: Platform, workspace_id: str) -> str | None: ...
 

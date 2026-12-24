@@ -15,6 +15,9 @@ instance.
 
 Attributes
 ----------
+DEFAULT_CONSOLE_URL : str or None
+    The console's base URL that `Platform` links runs and workspaces to,
+    unless its `console_url` sets another.
 DEFAULT_ENVIRONMENT_ID : str
     ID that stands for a workspace's default environment, `default`.
 LATEST_ENVIRONMENT_ID : str
@@ -74,7 +77,7 @@ from fico_sdk.decision._types.workspace import *  # noqa: F403
 from fico_sdk.decision.local import Local
 from fico_sdk.decision.platform import Platform
 
-__all__ = ["DEFAULT_ENVIRONMENT_ID", "LATEST_ENVIRONMENT_ID", "Local", "Platform"]
+__all__ = ["DEFAULT_CONSOLE_URL", "DEFAULT_ENVIRONMENT_ID", "LATEST_ENVIRONMENT_ID", "Local", "Platform"]
 __all__ += _acceptance.__all__
 __all__ += _account.__all__
 __all__ += _build.__all__
@@ -95,6 +98,12 @@ __all__ += _sso.__all__
 __all__ += _switchback.__all__
 __all__ += _upload.__all__
 __all__ += _workspace.__all__
+
+DEFAULT_CONSOLE_URL: Final[str | None] = _core.DEFAULT_CONSOLE_URL
+"""The console's base URL that `Platform` links runs and workspaces to, unless its `console_url` sets another.
+
+It has no trailing `/`. `None` would mean no console links.
+"""
 
 DEFAULT_ENVIRONMENT_ID: Final[str] = _core.DEFAULT_ENVIRONMENT_ID
 """ID that stands for a workspace's default environment, `default`: the one it sets, else `latest`."""

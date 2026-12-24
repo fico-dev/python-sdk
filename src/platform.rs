@@ -332,6 +332,7 @@ bind!(platform platform_delete_workspace = delete_workspace(workspace_id: String
 /// Registers `Platform`, its constants and every binding of this file.
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyPlatform>()?;
+    module.add("DEFAULT_CONSOLE_URL", DEFAULT_CONSOLE_URL)?;
     module.add("DEFAULT_ENVIRONMENT_ID", DEFAULT_ENVIRONMENT_ID)?;
     module.add("LATEST_ENVIRONMENT_ID", LATEST_ENVIRONMENT_ID)?;
     add_functions!(
