@@ -1,0 +1,221 @@
+{
+  "ScenarioTest": [
+    {
+      "id": "weather",
+      "name": "Weather",
+      "description": "Rain against sun.",
+      "created_at": "2026-10-20T14:00:00.123456Z",
+      "updated_at": "2026-10-20T14:05:00.123456Z",
+      "status": "completed",
+      "number_of_requested_runs": 4,
+      "number_of_runs": 4,
+      "number_of_completed_runs": 4,
+      "option_sets": {
+        "rainy_0": {
+          "solve.duration": "5s"
+        },
+        "rainy_1": {
+          "solve.duration": "10s"
+        }
+      },
+      "type": "scenario",
+      "input_set_id": "",
+      "instance_ids": [
+        "production",
+        "staging"
+      ],
+      "grouped_distributional_summaries": [
+        {
+          "group_keys": [
+            "scenarioID",
+            "optionSetID"
+          ],
+          "group_values": [
+            "rainy",
+            "rainy_0"
+          ],
+          "indicator_keys": [
+            "cost"
+          ],
+          "indicator_distributions": {},
+          "number_of_runs_total": 2
+        }
+      ],
+      "runs": [
+        {
+          "id": "run-a",
+          "user_email": "dev@example.com",
+          "name": "",
+          "description": "",
+          "created_at": "2026-10-20T14:01:00Z",
+          "application_id": "routing",
+          "application_instance_id": "production",
+          "application_version_id": "v1",
+          "run_type": {
+            "type": "standard",
+            "definition_id": "",
+            "reference_id": ""
+          },
+          "execution_class": "small",
+          "runtime": "default",
+          "status_v2": "succeeded",
+          "experiment_id": "weather",
+          "input_id": "run-1",
+          "option_set": "rainy_0",
+          "scenario_id": "rainy",
+          "repetition": 0,
+          "input_set_id": "last-week"
+        }
+      ]
+    },
+    {
+      "id": "weather",
+      "name": "Weather",
+      "description": "",
+      "status": "completed",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T14:05:00Z",
+      "input_set_id": "",
+      "instance_ids": null,
+      "type": "scenario",
+      "grouped_distributional_summaries": null
+    },
+    {
+      "id": "weather",
+      "name": "Weather",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T14:05:00Z",
+      "input_set_id": "",
+      "status": "paused"
+    }
+  ],
+  "ScenarioTestMetadata": [
+    {
+      "id": "weather",
+      "name": "Weather",
+      "description": "Rain against sun.",
+      "app_id": "routing",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T14:05:00Z",
+      "status": "started",
+      "number_of_requested_runs": 4,
+      "number_of_runs": 4,
+      "number_of_completed_runs": 1,
+      "type": "scenario"
+    },
+    {
+      "id": "weather",
+      "name": "Weather",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T14:05:00Z",
+      "status": "completed",
+      "option_sets": {
+        "rainy_0": {
+          "solve.duration": "5s"
+        }
+      },
+      "type": "scenario",
+      "input_set_id": "",
+      "instance_ids": [
+        "production"
+      ]
+    }
+  ],
+  "ScenarioTestInformation": [
+    {
+      "id": "weather",
+      "name": "Weather",
+      "description": "Rain against sun, again.",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T15:00:00Z"
+    },
+    {
+      "id": "weather",
+      "name": "Weather",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T15:00:00Z",
+      "status": "started",
+      "number_of_requested_runs": 2,
+      "number_of_runs": 2,
+      "number_of_completed_runs": 0,
+      "option_sets": {
+        "sunny_0": {}
+      }
+    }
+  ],
+  "ScenarioTestCreated": [
+    {
+      "scenario_id": "weather"
+    }
+  ],
+  "ScenarioConfiguration": [
+    {
+      "name": "solve.duration",
+      "values": [
+        "5s",
+        "10s"
+      ]
+    },
+    {
+      "name": "solve.iterations",
+      "values": []
+    }
+  ],
+  "ScenarioInput": [
+    {
+      "scenario_input_type": "input_set",
+      "scenario_input_data": "last-week"
+    },
+    {
+      "scenario_input_type": "input",
+      "scenario_input_data": [
+        "monday",
+        "tuesday"
+      ]
+    },
+    {
+      "scenario_input_type": "new",
+      "scenario_input_data": [
+        {
+          "stops": 3
+        },
+        {
+          "stops": 5
+        }
+      ]
+    },
+    {
+      "scenario_input_type": "input_set",
+      "scenario_input_data": null
+    }
+  ],
+  "Scenario": [
+    {
+      "scenario_id": "rainy",
+      "instance_id": "production",
+      "scenario_input": {
+        "scenario_input_type": "input",
+        "scenario_input_data": [
+          "monday",
+          "tuesday"
+        ]
+      },
+      "configuration": [
+        {
+          "name": "solve.duration",
+          "values": [
+            "5s",
+            "10s"
+          ]
+        }
+      ]
+    },
+    {
+      "instance_id": "staging",
+      "scenario_input": {
+        "scenario_input_type": "input_set",
+        "scenario_input_data": "last-week"
+      }
+    }
+  ]
+}
