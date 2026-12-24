@@ -1,0 +1,39 @@
+{
+  "Account": [
+    {
+      "id": "acct-7",
+      "name": "Delivery Planning",
+      "members": [
+        {
+          "email": "ada@example.com",
+          "role": "root",
+          "pending_invite": false
+        },
+        {
+          "email": "grace@example.com",
+          "role": "admin",
+          "pending_invite": true
+        },
+        {
+          "email": "alan@example.com",
+          "role": "viewer"
+        }
+      ]
+    },
+    {
+      "id": "acct-8"
+    },
+    {}
+  ],
+  "AccountMember": [
+    {
+      "email": "ada@example.com",
+      "role": "developer",
+      "pending_invite": false
+    },
+    {
+      "role": "operator"
+    },
+    {}
+  ]
+}

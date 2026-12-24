@@ -1,0 +1,18 @@
+{
+  "SsoConfiguration": [
+    {
+      "allow_non_domain_users": true,
+      "enabled": true,
+      "metadata_url": "https://idp.example.com/saml/metadata",
+      "mapped_domains": ["example.org", "example.net"]
+    },
+    {
+      "allow_non_domain_users": false,
+      "enabled": false,
+      "metadata_document": "<md:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://idp.example.com\"/>"
+    },
+    {
+      "allow_non_domain_users": false
+    }
+  ]
+}
