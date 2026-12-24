@@ -1,0 +1,635 @@
+{
+  "MetricTolerance": [
+    {
+      "type": "relative",
+      "value": 5.0
+    },
+    {
+      "type": "absolute",
+      "value": 0.5
+    },
+    {
+      "type": "",
+      "value": 0.0
+    }
+  ],
+  "MetricParams": [
+    {
+      "operator": "le",
+      "tolerance": {
+        "type": "relative",
+        "value": 5.0
+      }
+    },
+    {
+      "operator": "ne",
+      "tolerance": {
+        "type": "",
+        "value": 0.0
+      }
+    }
+  ],
+  "Metric": [
+    {
+      "field": "result.value",
+      "metric_type": "direct-comparison",
+      "params": {
+        "operator": "le",
+        "tolerance": {
+          "type": "relative",
+          "value": 5.0
+        }
+      },
+      "statistic": "mean"
+    },
+    {
+      "field": "result.duration",
+      "metric_type": "direct-comparison",
+      "params": {
+        "operator": "ne",
+        "tolerance": {
+          "type": "",
+          "value": 0.0
+        }
+      },
+      "statistic": "p95"
+    }
+  ],
+  "ComparisonInstance": [
+    {
+      "instance_id": "production",
+      "version_id": "v1"
+    },
+    {
+      "instance_id": "candidate"
+    }
+  ],
+  "DistributionSummaryStatistics": [
+    {
+      "min": 10.0,
+      "max": 12.0,
+      "count": 2,
+      "mean": 11.0,
+      "std": 1.0,
+      "shifted_geometric_mean": 10.9,
+      "shift_parameter": 1.0
+    },
+    {
+      "min": "-inf",
+      "max": "+inf",
+      "count": 0,
+      "mean": "nan",
+      "std": "nan",
+      "shifted_geometric_mean": "inf",
+      "shift_parameter": 0.0
+    }
+  ],
+  "DistributionPercentiles": [
+    {
+      "p01": 10.0,
+      "p05": 10.1,
+      "p10": 10.2,
+      "p25": 10.5,
+      "p50": 11.0,
+      "p75": 11.5,
+      "p90": 11.8,
+      "p95": 11.9,
+      "p99": 12.0
+    },
+    {
+      "p01": "-inf",
+      "p05": 10.1,
+      "p10": 10.2,
+      "p25": 10.5,
+      "p50": "nan",
+      "p75": 11.5,
+      "p90": 11.8,
+      "p95": 11.9,
+      "p99": "+inf"
+    }
+  ],
+  "ResultStatistics": [
+    {
+      "instance_id": "production",
+      "version_id": "v1",
+      "number_of_runs_total": 2,
+      "distribution_summary_statistics": {
+        "min": 10.0,
+        "max": 12.0,
+        "count": 2,
+        "mean": 11.0,
+        "std": 1.0,
+        "shifted_geometric_mean": 10.9,
+        "shift_parameter": 1.0
+      },
+      "distribution_percentiles": {
+        "p01": 10.0,
+        "p05": 10.1,
+        "p10": 10.2,
+        "p25": 10.5,
+        "p50": 11.0,
+        "p75": 11.5,
+        "p90": 11.8,
+        "p95": 11.9,
+        "p99": 12.0
+      }
+    }
+  ],
+  "MetricStatistics": [
+    {
+      "control": {
+        "instance_id": "production",
+        "version_id": "v1",
+        "number_of_runs_total": 2,
+        "distribution_summary_statistics": {
+          "min": 10.0,
+          "max": 12.0,
+          "count": 2,
+          "mean": 11.0,
+          "std": 1.0,
+          "shifted_geometric_mean": 10.9,
+          "shift_parameter": 1.0
+        },
+        "distribution_percentiles": {
+          "p01": 10.0,
+          "p05": 10.1,
+          "p10": 10.2,
+          "p25": 10.5,
+          "p50": 11.0,
+          "p75": 11.5,
+          "p90": 11.8,
+          "p95": 11.9,
+          "p99": 12.0
+        }
+      },
+      "candidate": {
+        "instance_id": "candidate",
+        "version_id": "v2",
+        "number_of_runs_total": 2,
+        "distribution_summary_statistics": {
+          "min": 10.0,
+          "max": 12.0,
+          "count": 2,
+          "mean": "nan",
+          "std": 1.0,
+          "shifted_geometric_mean": 10.9,
+          "shift_parameter": 1.0
+        },
+        "distribution_percentiles": {
+          "p01": 10.0,
+          "p05": 10.1,
+          "p10": 10.2,
+          "p25": 10.5,
+          "p50": 11.0,
+          "p75": 11.5,
+          "p90": 11.8,
+          "p95": 11.9,
+          "p99": 12.0
+        }
+      }
+    }
+  ],
+  "MetricResult": [
+    {
+      "metric": {
+        "field": "result.value",
+        "metric_type": "direct-comparison",
+        "params": {
+          "operator": "le",
+          "tolerance": {
+            "type": "relative",
+            "value": 5.0
+          }
+        },
+        "statistic": "mean"
+      },
+      "statistics": {
+        "control": {
+          "instance_id": "production",
+          "version_id": "v1",
+          "number_of_runs_total": 2,
+          "distribution_summary_statistics": {
+            "min": 10.0,
+            "max": 12.0,
+            "count": 2,
+            "mean": 11.0,
+            "std": 1.0,
+            "shifted_geometric_mean": 10.9,
+            "shift_parameter": 1.0
+          },
+          "distribution_percentiles": {
+            "p01": 10.0,
+            "p05": 10.1,
+            "p10": 10.2,
+            "p25": 10.5,
+            "p50": 11.0,
+            "p75": 11.5,
+            "p90": 11.8,
+            "p95": 11.9,
+            "p99": 12.0
+          }
+        },
+        "candidate": {
+          "instance_id": "candidate",
+          "version_id": "v2",
+          "number_of_runs_total": 2,
+          "distribution_summary_statistics": {
+            "min": 10.0,
+            "max": 12.0,
+            "count": 2,
+            "mean": "nan",
+            "std": 1.0,
+            "shifted_geometric_mean": 10.9,
+            "shift_parameter": 1.0
+          },
+          "distribution_percentiles": {
+            "p01": 10.0,
+            "p05": 10.1,
+            "p10": 10.2,
+            "p25": 10.5,
+            "p50": 11.0,
+            "p75": 11.5,
+            "p90": 11.8,
+            "p95": 11.9,
+            "p99": 12.0
+          }
+        }
+      },
+      "metric_pairs": {
+        "input-1": [
+          10.0,
+          10.0
+        ],
+        "input-2": [
+          12.0,
+          null
+        ]
+      },
+      "passed": true
+    },
+    {
+      "metric": {
+        "field": "result.duration",
+        "metric_type": "direct-comparison",
+        "params": {
+          "operator": "ne",
+          "tolerance": {
+            "type": "",
+            "value": 0.0
+          }
+        },
+        "statistic": "p95"
+      },
+      "statistics": {
+        "control": {
+          "instance_id": "production",
+          "version_id": "v1",
+          "number_of_runs_total": 2,
+          "distribution_summary_statistics": {
+            "min": 10.0,
+            "max": 12.0,
+            "count": 2,
+            "mean": 11.0,
+            "std": 1.0,
+            "shifted_geometric_mean": 10.9,
+            "shift_parameter": 1.0
+          },
+          "distribution_percentiles": {
+            "p01": 10.0,
+            "p05": 10.1,
+            "p10": 10.2,
+            "p25": 10.5,
+            "p50": 11.0,
+            "p75": 11.5,
+            "p90": 11.8,
+            "p95": 11.9,
+            "p99": 12.0
+          }
+        },
+        "candidate": {
+          "instance_id": "candidate",
+          "version_id": "v2",
+          "number_of_runs_total": 2,
+          "distribution_summary_statistics": {
+            "min": 10.0,
+            "max": 12.0,
+            "count": 2,
+            "mean": "nan",
+            "std": 1.0,
+            "shifted_geometric_mean": 10.9,
+            "shift_parameter": 1.0
+          },
+          "distribution_percentiles": {
+            "p01": 10.0,
+            "p05": 10.1,
+            "p10": 10.2,
+            "p25": 10.5,
+            "p50": 11.0,
+            "p75": 11.5,
+            "p90": 11.8,
+            "p95": 11.9,
+            "p99": 12.0
+          }
+        }
+      },
+      "passed": false
+    }
+  ],
+  "AcceptanceTestResults": [
+    {
+      "passed": true,
+      "metric_results": [
+        {
+          "metric": {
+            "field": "result.value",
+            "metric_type": "direct-comparison",
+            "params": {
+              "operator": "le",
+              "tolerance": {
+                "type": "relative",
+                "value": 5.0
+              }
+            },
+            "statistic": "mean"
+          },
+          "statistics": {
+            "control": {
+              "instance_id": "production",
+              "version_id": "v1",
+              "number_of_runs_total": 2,
+              "distribution_summary_statistics": {
+                "min": 10.0,
+                "max": 12.0,
+                "count": 2,
+                "mean": 11.0,
+                "std": 1.0,
+                "shifted_geometric_mean": 10.9,
+                "shift_parameter": 1.0
+              },
+              "distribution_percentiles": {
+                "p01": 10.0,
+                "p05": 10.1,
+                "p10": 10.2,
+                "p25": 10.5,
+                "p50": 11.0,
+                "p75": 11.5,
+                "p90": 11.8,
+                "p95": 11.9,
+                "p99": 12.0
+              }
+            },
+            "candidate": {
+              "instance_id": "candidate",
+              "version_id": "v2",
+              "number_of_runs_total": 2,
+              "distribution_summary_statistics": {
+                "min": 10.0,
+                "max": 12.0,
+                "count": 2,
+                "mean": "nan",
+                "std": 1.0,
+                "shifted_geometric_mean": 10.9,
+                "shift_parameter": 1.0
+              },
+              "distribution_percentiles": {
+                "p01": 10.0,
+                "p05": 10.1,
+                "p10": 10.2,
+                "p25": 10.5,
+                "p50": 11.0,
+                "p75": 11.5,
+                "p90": 11.8,
+                "p95": 11.9,
+                "p99": 12.0
+              }
+            }
+          },
+          "metric_pairs": {
+            "input-1": [
+              10.0,
+              10.0
+            ],
+            "input-2": [
+              12.0,
+              null
+            ]
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "passed": false,
+      "error": "2 runs of the candidate failed"
+    }
+  ],
+  "AcceptanceTest": [
+    {
+      "id": "acceptance-1",
+      "name": "Version 2",
+      "description": "Candidate against production.",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T14:00:00Z",
+      "app_id": "routing",
+      "experiment_id": "acceptance-1",
+      "control": {
+        "instance_id": "production",
+        "version_id": "v1"
+      },
+      "candidate": {
+        "instance_id": "candidate",
+        "version_id": "v2"
+      },
+      "metrics": [
+        {
+          "field": "result.value",
+          "metric_type": "direct-comparison",
+          "params": {
+            "operator": "le",
+            "tolerance": {
+              "type": "relative",
+              "value": 5.0
+            }
+          },
+          "statistic": "mean"
+        }
+      ],
+      "status": "completed",
+      "results_status": "succeeded",
+      "results": {
+        "passed": true,
+        "metric_results": [
+          {
+            "metric": {
+              "field": "result.value",
+              "metric_type": "direct-comparison",
+              "params": {
+                "operator": "le",
+                "tolerance": {
+                  "type": "relative",
+                  "value": 5.0
+                }
+              },
+              "statistic": "mean"
+            },
+            "statistics": {
+              "control": {
+                "instance_id": "production",
+                "version_id": "v1",
+                "number_of_runs_total": 2,
+                "distribution_summary_statistics": {
+                  "min": 10.0,
+                  "max": 12.0,
+                  "count": 2,
+                  "mean": 11.0,
+                  "std": 1.0,
+                  "shifted_geometric_mean": 10.9,
+                  "shift_parameter": 1.0
+                },
+                "distribution_percentiles": {
+                  "p01": 10.0,
+                  "p05": 10.1,
+                  "p10": 10.2,
+                  "p25": 10.5,
+                  "p50": 11.0,
+                  "p75": 11.5,
+                  "p90": 11.8,
+                  "p95": 11.9,
+                  "p99": 12.0
+                }
+              },
+              "candidate": {
+                "instance_id": "candidate",
+                "version_id": "v2",
+                "number_of_runs_total": 2,
+                "distribution_summary_statistics": {
+                  "min": 10.0,
+                  "max": 12.0,
+                  "count": 2,
+                  "mean": "nan",
+                  "std": 1.0,
+                  "shifted_geometric_mean": 10.9,
+                  "shift_parameter": 1.0
+                },
+                "distribution_percentiles": {
+                  "p01": 10.0,
+                  "p05": 10.1,
+                  "p10": 10.2,
+                  "p25": 10.5,
+                  "p50": 11.0,
+                  "p75": 11.5,
+                  "p90": 11.8,
+                  "p95": 11.9,
+                  "p99": 12.0
+                }
+              }
+            },
+            "metric_pairs": {
+              "input-1": [
+                10.0,
+                10.0
+              ],
+              "input-2": [
+                12.0,
+                null
+              ]
+            },
+            "passed": true
+          }
+        ]
+      },
+      "runs": [
+        {
+          "id": "candidate-run-1",
+          "user_email": "user@example.com",
+          "name": "Monday",
+          "description": "Weekly plan",
+          "created_at": "2026-10-07T14:19:02Z",
+          "application_id": "routing",
+          "application_instance_id": "candidate",
+          "application_version_id": "v2",
+          "run_type": {
+            "definition_id": "",
+            "reference_id": ""
+          },
+          "execution_class": "small",
+          "runtime": "default",
+          "status_v2": "succeeded",
+          "queuing_priority": 3,
+          "queuing_disabled": false,
+          "experiment_id": "acceptance-1",
+          "metrics": {
+            "status": "succeeded",
+            "indicators": [
+              {
+                "name": "cost",
+                "value": 12.5
+              }
+            ]
+          },
+          "input_id": "input-1",
+          "option_set": "set-1",
+          "options": {
+            "duration": "30s"
+          },
+          "request_options": {
+            "duration": "30s"
+          },
+          "options_summary": [
+            {
+              "name": "duration",
+              "value": "30s",
+              "source": "instance"
+            }
+          ],
+          "switchback_experiment": {
+            "experiment_id": "sw",
+            "plan_unit_index": 2
+          },
+          "scenario_id": "rainy",
+          "repetition": 1,
+          "input_set_id": "last-week"
+        }
+      ]
+    },
+    {
+      "id": "acceptance-1",
+      "name": "Version 2",
+      "description": "Candidate against production.",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T14:00:00Z",
+      "app_id": "routing",
+      "experiment_id": "acceptance-1",
+      "control": {
+        "instance_id": "production",
+        "version_id": "v1"
+      },
+      "candidate": {
+        "instance_id": "candidate",
+        "version_id": "v2"
+      },
+      "metrics": [
+        {
+          "field": "result.value",
+          "metric_type": "direct-comparison",
+          "params": {
+            "operator": "le",
+            "tolerance": {
+              "type": "relative",
+              "value": 5.0
+            }
+          },
+          "statistic": "mean"
+        }
+      ],
+      "results_status": ""
+    },
+    {
+      "id": "acceptance-1",
+      "name": "Version 2",
+      "description": "Version 2 against production.",
+      "created_at": "2026-10-20T14:00:00Z",
+      "updated_at": "2026-10-20T15:00:00Z"
+    }
+  ]
+}
