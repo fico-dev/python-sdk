@@ -708,7 +708,7 @@ class OptionsSummaryItem(_WithValue):
     value : Any
         Value of the option.
     source : str
-        Where the value came from: the run, its environment or its build.
+        Where the value came from: the run, its instance or its build.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -718,7 +718,7 @@ class OptionsSummaryItem(_WithValue):
     value: Any
     """Value of the option."""
     source: str
-    """Where the value came from: the run, its environment or its build."""
+    """Where the value came from: the run, its instance or its build."""
 
 
 class Run(FicoModel):
@@ -745,8 +745,8 @@ class Run(FicoModel):
         When the run was created.
     workspace_id : str
         ID of the workspace of the run (API: `application_id`).
-    environment_id : str
-        ID of the environment the run ran in (API:
+    instance_id : str
+        ID of the instance the run ran in (API:
         `application_instance_id`).
     build_id : str
         ID of the build the run ran (API: `application_version_id`).
@@ -805,11 +805,11 @@ class Run(FicoModel):
         serialization_alias="application_id",
     )
     """ID of the workspace of the run (API: `application_id`)."""
-    environment_id: str = Field(
-        validation_alias=AliasChoices("application_instance_id", "environment_id"),
+    instance_id: str = Field(
+        validation_alias=AliasChoices("application_instance_id", "instance_id"),
         serialization_alias="application_instance_id",
     )
-    """ID of the environment the run ran in (API: `application_instance_id`)."""
+    """ID of the instance the run ran in (API: `application_instance_id`)."""
     build_id: str = Field(
         validation_alias=AliasChoices("application_version_id", "build_id"),
         serialization_alias="application_version_id",
@@ -1050,7 +1050,7 @@ class OptionSummary(FicoModel):
     name : str
         Name of the option.
     source : str
-        Where the value came from: the run, its environment or its build.
+        Where the value came from: the run, its instance or its build.
     value : str
         Value the option had when the run ran.
     """
@@ -1060,7 +1060,7 @@ class OptionSummary(FicoModel):
     name: str
     """Name of the option."""
     source: str
-    """Where the value came from: the run, its environment or its build."""
+    """Where the value came from: the run, its instance or its build."""
     value: str
     """Value the option had when the run ran."""
 
@@ -1146,8 +1146,8 @@ class Metadata(FicoModel):
     ----------
     workspace_id : str
         ID of the workspace of the run (API: `application_id`).
-    environment_id : str
-        ID of the environment the run ran in (API:
+    instance_id : str
+        ID of the instance the run ran in (API:
         `application_instance_id`).
     build_id : str
         ID of the build the run ran (API: `application_version_id`).
@@ -1203,11 +1203,11 @@ class Metadata(FicoModel):
         serialization_alias="application_id",
     )
     """ID of the workspace of the run (API: `application_id`)."""
-    environment_id: str = Field(
-        validation_alias=AliasChoices("application_instance_id", "environment_id"),
+    instance_id: str = Field(
+        validation_alias=AliasChoices("application_instance_id", "instance_id"),
         serialization_alias="application_instance_id",
     )
-    """ID of the environment the run ran in (API: `application_instance_id`)."""
+    """ID of the instance the run ran in (API: `application_instance_id`)."""
     build_id: str = Field(
         validation_alias=AliasChoices("application_version_id", "build_id"),
         serialization_alias="application_version_id",
@@ -1278,9 +1278,9 @@ class SyncedRun(FicoModel):
         When the run was synced.
     workspace_id : str
         ID of the platform workspace the run was synced to (API: `app_id`).
-    environment_id : str, optional
-        ID of the environment the run was synced to, if not the workspace's
-        default (API: `instance_id`).
+    instance_id : str, optional
+        ID of the instance the run was synced to, if not the workspace's
+        default.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -1294,12 +1294,8 @@ class SyncedRun(FicoModel):
         serialization_alias="app_id",
     )
     """ID of the platform workspace the run was synced to (API: `app_id`)."""
-    environment_id: str | None = Field(
-        default=None,
-        validation_alias=AliasChoices("instance_id", "environment_id"),
-        serialization_alias="instance_id",
-    )
-    """ID of the environment the run was synced to, if not the workspace's default (API: `instance_id`)."""
+    instance_id: str | None = None
+    """ID of the instance the run was synced to, if not the workspace's default."""
 
 
 class RunInformation(FicoModel):
@@ -1328,7 +1324,7 @@ class RunInformation(FicoModel):
         URL of the run in the console, empty if unknown.
     synced_runs : list[SyncedRun], optional
         The platform runs a local run was synced to, one per workspace and
-        environment.
+        instance.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -1346,7 +1342,7 @@ class RunInformation(FicoModel):
     console_url: str = ""
     """URL of the run in the console, empty if unknown."""
     synced_runs: list[SyncedRun] | None = None
-    """The platform runs a local run was synced to, one per workspace and environment."""
+    """The platform runs a local run was synced to, one per workspace and instance."""
 
 
 class ErrorLog(FicoModel):
@@ -1408,7 +1404,7 @@ class RunResult(RunInformation):
         URL of the run in the console, empty if unknown.
     synced_runs : list[SyncedRun], optional
         The platform runs a local run was synced to, one per workspace and
-        environment.
+        instance.
     error_log : ErrorLog, optional
         Error output of the run, if it failed.
     output : dict[str, Any], optional
@@ -1607,7 +1603,7 @@ class RunAlreadySynced(FicoModel):
 
     It is one of the outcomes of `RunSyncResult`, with `outcome` set to
     `"already_synced"`: the run was synced to this workspace, and
-    environment, before.
+    instance, before.
 
     You can import `RunAlreadySynced` directly from `fico_sdk.decision`:
 
@@ -1630,7 +1626,7 @@ class RunAlreadySynced(FicoModel):
     run_id: str
     """ID of the local run."""
     outcome: Literal["already_synced"]
-    """What the sync did with the run: nothing, since it was synced to this workspace, and environment, before."""
+    """What the sync did with the run: nothing, since it was synced to this workspace, and instance, before."""
     synced_run: SyncedRun
     """The record of the earlier sync."""
 

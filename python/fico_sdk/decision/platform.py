@@ -9,8 +9,8 @@ from fico_sdk.decision._platform.build import BuildMixin
 from fico_sdk.decision._platform.console import ConsoleMixin
 from fico_sdk.decision._platform.data import DataMixin
 from fico_sdk.decision._platform.ensemble import EnsembleMixin
-from fico_sdk.decision._platform.environment import EnvironmentMixin
 from fico_sdk.decision._platform.input_set import InputSetMixin
+from fico_sdk.decision._platform.instance import InstanceMixin
 from fico_sdk.decision._platform.integration import IntegrationMixin
 from fico_sdk.decision._platform.managed_input import ManagedInputMixin
 from fico_sdk.decision._platform.profile import ProfileMixin
@@ -32,7 +32,7 @@ __all__ = ["Platform"]
 class Platform(
     WorkspaceMixin,
     BuildMixin,
-    EnvironmentMixin,
+    InstanceMixin,
     RunMixin,
     RunAssetMixin,
     RunLogsMixin,

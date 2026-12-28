@@ -48,8 +48,8 @@ def test_create_workspace_sends_every_parameter(server: MockServer) -> None:
         name="Routing",
         description="Plans delivery routes.",
         is_workflow=False,
-        default_environment_id="prod",
-        default_experiment_environment="staging",
+        default_instance_id="prod",
+        default_experiment_instance="staging",
         exist_ok=True,
     )
 
@@ -88,8 +88,8 @@ def test_create_workspace_needs_an_id_for_exist_ok(server: MockServer) -> None:
     assert server.requests == []
 
 
-@pytest.mark.parametrize("field", ["default_environment_id", "default_experiment_environment"])
-def test_create_workspace_rejects_the_reserved_default_environment(server: MockServer, field: str) -> None:
+@pytest.mark.parametrize("field", ["default_instance_id", "default_experiment_instance"])
+def test_create_workspace_rejects_the_reserved_default_instance(server: MockServer, field: str) -> None:
     kwargs: dict[str, Any] = {field: "default"}
     with pytest.raises(InvalidError):
         platform(server).create_workspace(workspace_id="routing", **kwargs)
@@ -104,8 +104,8 @@ def test_get_workspace(server: MockServer) -> None:
     assert workspace.workspace_id == "routing"
     assert workspace.name == "Routing"
     assert workspace.workspace_type is WorkspaceType.CUSTOM
-    assert workspace.default_environment_id == "prod"
-    assert workspace.default_experiment_environment == "staging"
+    assert workspace.default_instance_id == "prod"
+    assert workspace.default_experiment_instance == "staging"
     assert workspace.subscription_id == ""
     assert workspace.locked is False
     assert workspace.deletion_status is None
@@ -171,8 +171,8 @@ def test_update_workspace_sends_every_parameter(server: MockServer) -> None:
         workspace_id="routing",
         name="Fleet routing",
         description="",
-        default_environment_id="canary",
-        default_experiment_environment="trial",
+        default_instance_id="canary",
+        default_experiment_instance="trial",
         settings=WorkspaceSettings(links=[WorkspaceLink(label="Board", url="https://example.com/board")]),
         locked=True,
     )
@@ -209,8 +209,8 @@ def test_update_workspace_needs_a_change(server: MockServer) -> None:
     assert server.requests == []
 
 
-@pytest.mark.parametrize("field", ["default_environment_id", "default_experiment_environment"])
-def test_update_workspace_rejects_the_reserved_default_environment(server: MockServer, field: str) -> None:
+@pytest.mark.parametrize("field", ["default_instance_id", "default_experiment_instance"])
+def test_update_workspace_rejects_the_reserved_default_instance(server: MockServer, field: str) -> None:
     kwargs: dict[str, Any] = {field: "default"}
     with pytest.raises(InvalidError):
         platform(server).update_workspace(workspace_id="routing", **kwargs)
@@ -252,8 +252,8 @@ def test_workspace_reads_attribute_and_wire_names() -> None:
     by_name = Workspace(
         workspace_id="routing",
         workspace_type=WorkspaceType.PIPELINE,
-        default_environment_id="prod",
-        default_experiment_environment="staging",
+        default_instance_id="prod",
+        default_experiment_instance="staging",
     )
     by_alias = Workspace.from_dict(
         {"id": "routing", "type": "pipeline", "default_instance": "prod", "default_experiment_instance": "staging"}
