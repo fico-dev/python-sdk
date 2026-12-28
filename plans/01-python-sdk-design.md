@@ -941,7 +941,7 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Auth** (Wave 4): To do.
 
-* **Runtime helpers** (Wave 4): ✅ Done. As built:
+* **Runtime helpers** (Wave 4): ✅ Done ([#35](https://github.com/fico-dev/python-sdk/pull/35)). As built:
     - **Functions:** `fico_sdk.decision.runtime` has `load(workspace_dir=None, args=None, input_path=None)`, `write(workspace_dir=None, output=None, output_files=None, metrics=None, assets=None, options=None, output_dir=None)` and `log(message)`, each one call to the scaffold's binding, with the params' fields in Rust's order. `write` passes the Rust default, `{}`, for `output_files=None`, and writes a model given as `output` with its API names (`_json`). Callers import the module with `from fico_sdk.decision import runtime`, as for `manifest`.
     - **`args`:** `None` passes `sys.argv[1:]`, the Python program's arguments. Rust's `std::env::args` is empty in an extension module on musl, one of the wheels' targets, and holds the interpreter's own flags elsewhere.
     - **`RuntimeRun`** is a frozen model in `runtime.py`, as Rust keeps it in `runtime.rs` (R9), with no `_types` file. Its samples are in `tests/drift/samples/runtime.json`; it has no `JsonSchema`, so only the round trip checks it.
