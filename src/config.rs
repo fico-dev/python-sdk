@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use fico_sdk::config::{
-    self, Config, Credential, EndpointOidc, Env, EnvOverride, NamedProfile, Profile,
+    self, Config, Credential, EndpointOidc, Env, EnvOverride, NamedProfile, PkceParams, Profile,
     ProfileCreated, ProfileDeleted, ProfileParams, ProfileRemoved, ProfileSet, Resolved,
     SessionUsed, UnusedSession,
 };
@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 
 use crate::convert::{self, Home, Json};
 use crate::platform::PyPlatform;
-use crate::{add_functions, bind, errors, runtime};
+use crate::{add_functions, auth, bind, errors, runtime};
 
 /// A JSON result, and the exception of the tokens' deletion it reports, if
 /// that failed.
@@ -182,28 +182,47 @@ bind!(sync fn config_email_domain = fico_sdk::config::email_domain(email: String
 bind!(fn config_get_profile = fico_sdk::config::get_profile(home: Home, name: String) -> NamedProfile);
 bind!(fn config_list_profiles = fico_sdk::config::list_profiles(home: Home) -> Vec<NamedProfile>);
 
-/// `config::create_profile` for an API-key profile: the `ProfileCreated`,
-/// as JSON, and the exception of its stale session's tokens, if deleting
-/// them failed.
+/// `config::create_profile`: an API-key profile with `api_key`, else a PKCE
+/// profile, whose login, if it needs one, goes to `on_login`. Returns the
+/// `ProfileCreated`, as JSON, and the exception of its stale session's
+/// tokens, if deleting them failed.
 ///
 /// # Errors
 ///
-/// Returns the errors of `config::create_profile`.
-// TODO(auth): add the PKCE path, `ProfileParams::Pkce`, with the `on_login`
-// callback.
+/// Returns the errors of `config::create_profile`, and the exception that
+/// `on_login` raised.
 #[pyfunction]
+#[allow(clippy::too_many_arguments)]
 fn config_create_profile<'py>(
     py: Python<'py>,
     home: Home,
     name: String,
-    api_key: String,
+    api_key: Option<String>,
     endpoint: Option<String>,
+    auth_session: Option<String>,
+    sso_email: Option<String>,
+    oidc_discovery_url: Option<String>,
+    client_id: Option<String>,
+    team: Option<String>,
     make_default: bool,
+    on_login: Option<Py<PyAny>>,
 ) -> PyResult<WithError<'py>> {
-    let params = ProfileParams::ApiKey { endpoint, api_key };
-    let created = runtime::block_on(py, async move {
-        // An API-key profile has no login.
-        config::create_profile(&home, &name, params, make_default, |_| {}).await
+    let params = match api_key {
+        Some(api_key) => ProfileParams::ApiKey { endpoint, api_key },
+        None => ProfileParams::Pkce(PkceParams {
+            endpoint,
+            auth_session,
+            sso_email,
+            oidc_discovery_url,
+            client_id,
+            team,
+        }),
+    };
+    let created = auth::block_on_logins(py, on_login, move |sink| async move {
+        config::create_profile(&home, &name, params, make_default, |login| {
+            sink.send(auth::Shown::new(login));
+        })
+        .await
     })?;
     profile_created(py, created)
 }
