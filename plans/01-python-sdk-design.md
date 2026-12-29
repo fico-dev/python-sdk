@@ -505,6 +505,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 | `decision::platform::{DEFAULT_INSTANCE_ID, LATEST_INSTANCE_ID}` | Constants of `fico_sdk.decision` | Instances |
 | `decision::runtime::{load, write, log, RuntimeLoadParams, RuntimeRun, RuntimeWriteParams}` | `fico_sdk.decision.runtime` (§5.9): `load`, `write` and `log`, whose parameters are the params structs' fields; `RuntimeRun` is a model; and `redirect_stdout()`, Python's own (§12) | Runtime helpers |
 | `decision::platform::{PushProgress, PushEvent}` | `progress=` on `push_workspace`, and `PushEvent`, a discriminated union of one model per event, in `_types/push.py` (Rust keeps it in `platform/workspace.rs`, whose Python file is the reference slice's) | Workspace push |
+| `decision::platform::DEFAULT_CONSOLE_URL` | `fico_sdk.decision.DEFAULT_CONSOLE_URL`, a `str \| None`: the console base that `Platform(console_url=None)` keeps | Platform runs |
 | Every data type in `decision::types` (136 structs and enums) | One model or enum each (§5.4) | The task of its noun; shared run, polling and experiment types: Shared run types and polling |
 
 ### 6.3 Not exposed
@@ -963,7 +964,15 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Integrations** (Wave 4): To do.
 
-* **Platform runs** (Wave 4): To do.
+* **Platform runs** (Wave 4): ✅ Done ([#33](https://github.com/fico-dev/python-sdk/pull/33)). As built:
+    - **Methods:** the 19 of §6.1, in `_platform/{run,run_asset,upload,data,console}.py`, each one bridge call, as the reference slice's. The bindings were the scaffold's.
+    - **Instances:** `create_run`, `clone_run` and `track_run` take `instance_id`, the Rust params' field at the 0.0.3 pin. Their docstrings say `default` and `latest`, the values of `DEFAULT_INSTANCE_ID` and `LATEST_INSTANCE_ID`.
+    - **Arguments:** `input` is a `dict[str, Any]`, and `upload_data`'s `data` free JSON. `options` is `dict[str, str] | None`, and `None` sends `{}`, the Rust default, since ruff's B006 refuses a mutable default. `start_time` and `end_time` are `datetime | str | None`, a `datetime` sent as its `isoformat()`. `run_ids` crosses as a JSON list and `tracked_run` as its model's JSON. `upload_data(bytes=…)` sends a `bytearray`, the bridge's form for raw data (§15, Full scaffolding).
+    - **Returns:** `get_run_input` returns free JSON (`Any`), or `None` for multi-file input. `run_console_url` and `workspace_console_url` return `str | None`, from Rust, with no request.
+    - **Errors:** serde refuses `RunStatus.UNKNOWN` and a negative `limit` in `list_runs`, and `ContentFormat.UNKNOWN` in `track_run`, with a plain `ValueError` that names the argument, before the Rust call. An `UNKNOWN` format or run type inside a `RunConfiguration` reaches the Rust SDK's own check, an `InvalidError`.
+    - **`DEFAULT_CONSOLE_URL`:** `fico_sdk.decision.DEFAULT_CONSOLE_URL`, a `str | None`, is the Rust constant, added in `src/platform.rs` and `_core.pyi` (§6.2).
+    - **Models:** `UploadUrl` in `_types/upload.py`, frozen, with its sample in `tests/drift/samples/upload.json`.
+    - **Tests:** `tests/test_decision_platform_{run,run_asset,upload,data,console}.py`. Presigned URLs point to a second mock server, the `bucket` fixture, so the tests check that uploads and downloads send no bearer token; multi-file content is a tar.gz made with `tarfile`.
 
 * **Following run logs** (Wave 4): To do.
 

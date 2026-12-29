@@ -14,6 +14,9 @@ a workspace is an application and a build is a version.
 
 Attributes
 ----------
+DEFAULT_CONSOLE_URL : str or None
+    The console's base URL that `Platform` links runs and workspaces to,
+    unless its `console_url` sets another.
 DEFAULT_INSTANCE_ID : str
     ID that stands for a workspace's default instance, `default`.
 LATEST_INSTANCE_ID : str
@@ -73,7 +76,7 @@ from fico_sdk.decision._types.workspace import *  # noqa: F403
 from fico_sdk.decision.local import Local
 from fico_sdk.decision.platform import Platform
 
-__all__ = ["DEFAULT_INSTANCE_ID", "LATEST_INSTANCE_ID", "Local", "Platform"]
+__all__ = ["DEFAULT_CONSOLE_URL", "DEFAULT_INSTANCE_ID", "LATEST_INSTANCE_ID", "Local", "Platform"]
 __all__ += _acceptance.__all__
 __all__ += _account.__all__
 __all__ += _build.__all__
@@ -94,6 +97,12 @@ __all__ += _sso.__all__
 __all__ += _switchback.__all__
 __all__ += _upload.__all__
 __all__ += _workspace.__all__
+
+DEFAULT_CONSOLE_URL: Final[str | None] = _core.DEFAULT_CONSOLE_URL
+"""The console's base URL that `Platform` links runs and workspaces to, unless its `console_url` sets another.
+
+It has no trailing `/`. `None` would mean no console links.
+"""
 
 DEFAULT_INSTANCE_ID: Final[str] = _core.DEFAULT_INSTANCE_ID
 """ID that stands for a workspace's default instance, `default`: the one it sets, else `latest`."""
