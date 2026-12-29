@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from pydantic import SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError
 
 import fico_sdk
 from fico_sdk import InvalidError, IoError, NotFoundError, NotLoggedInError, ProfileError, _core, config
@@ -25,6 +25,7 @@ from fico_sdk.config import (
     EnvOverrideKind,
     NamedProfile,
     PkceProfile,
+    ProfileCreated,
     ProfileDeleted,
     ProfileSet,
     Resolved,
@@ -413,6 +414,46 @@ def test_reprs_never_show_an_api_key() -> None:
     for value in (profile, settings, Env(api_key=SecretStr(OTHER_KEY)), resolved):
         assert API_KEY not in repr(value)
         assert OTHER_KEY not in repr(value)
+
+
+@pytest.mark.parametrize(
+    ("model", "data"),
+    [
+        (ApiKeyProfile, {"api-key": API_KEY}),
+        (Env, [("api_key", API_KEY)]),
+        (Credential, {"api_key": API_KEY}),
+        (Resolved, {"endpoint": "https://api.example.com", "credential": {"api_key": API_KEY}}),
+        (Config, {"profiles": {"dev": {"auth_type": "apikey", "api_key": API_KEY}}}),
+        (NamedProfile, {"name": "dev", "auth_type": "api_key", "api_key": API_KEY}),
+        (
+            ProfileCreated,
+            {"profile": {"name": "dev", "auth_type": "api_key", "api_key": API_KEY}, "oidc_overridden": False},
+        ),
+    ],
+    ids=lambda value: value.__name__ if isinstance(value, type) else "",
+)
+def test_validation_errors_never_show_an_api_key(model: type[BaseModel], data: object) -> None:
+    # Each error is one whose message would show the input, with the API key, unless the model hides it.
+    with pytest.raises(ValidationError) as caught:
+        model.model_validate(data)
+    assert API_KEY not in str(caught.value)
+    assert API_KEY not in repr(caught.value)
+
+
+def test_assigning_a_string_to_an_api_key_keeps_it_hidden() -> None:
+    profile = ApiKeyProfile(api_key=SecretStr(API_KEY))
+    profile.api_key = OTHER_KEY  # type: ignore[assignment]
+    assert OTHER_KEY not in repr(profile)
+    assert profile.to_dict()["api_key"] == OTHER_KEY
+    env = Env(api_key=SecretStr(API_KEY))
+    env.api_key = OTHER_KEY  # type: ignore[assignment]
+    assert OTHER_KEY not in repr(env)
+    assert env.to_dict()["api_key"] == OTHER_KEY
+    settings = Config()
+    settings.profiles = {"dev": {"auth_type": "api_key", "api_key": OTHER_KEY}}  # type: ignore[dict-item]
+    assert isinstance(settings.profiles["dev"], ApiKeyProfile)
+    assert OTHER_KEY not in repr(settings)
+    assert settings.to_dict()["profiles"]["dev"]["api_key"] == OTHER_KEY
 
 
 def test_models_write_the_real_api_key_for_the_rust_sdk() -> None:
