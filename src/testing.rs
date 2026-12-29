@@ -131,7 +131,7 @@ drift_types! {
     schema: {
         // decision/types/acceptance.rs
         MetricType, StatisticType, Comparison, MetricToleranceType, MetricTolerance, MetricParams,
-        Metric, ComparisonEnvironment, DistributionSummaryStatistics, DistributionPercentiles,
+        Metric, ComparisonInstance, DistributionSummaryStatistics, DistributionPercentiles,
         ResultStatistics, MetricStatistics, MetricResult, AcceptanceTestResults, AcceptanceTest,
         AcceptanceResultsStatus,
         // decision/types/account.rs
@@ -143,12 +143,12 @@ drift_types! {
         // decision/types/ensemble.rs
         EnsembleDefinition, RunGroup, RuleObjective, RuleToleranceType, RuleTolerance,
         EvaluationRule,
-        // decision/types/environment.rs
-        Environment, EnvironmentConfiguration,
         // decision/types/experiment.rs
         ExperimentStatus,
         // decision/types/input_set.rs
         InputSet, ManagedInput,
+        // decision/types/instance.rs
+        Instance, InstanceConfiguration,
         // decision/types/integration.rs
         Integration, IntegrationType, IntegrationProvider, ExecutableType, IntegrationHealth,
         IntegrationHealthStatus,

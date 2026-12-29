@@ -42,8 +42,8 @@ from fico_sdk import (
 )
 from fico_sdk._convert import _json, _parse, _parse_any
 from fico_sdk.decision import (
-    DEFAULT_ENVIRONMENT_ID,
-    LATEST_ENVIRONMENT_ID,
+    DEFAULT_INSTANCE_ID,
+    LATEST_INSTANCE_ID,
     ContentFormat,
     Format,
     FormatInput,
@@ -535,7 +535,7 @@ def test_the_executor_reports_a_bad_run_on_stderr_and_exits_with_1(home: Path) -
 
 
 def test_the_constants_are_the_rust_sdk_s() -> None:
-    assert (DEFAULT_ENVIRONMENT_ID, LATEST_ENVIRONMENT_ID) == ("default", "latest")
+    assert (DEFAULT_INSTANCE_ID, LATEST_INSTANCE_ID) == ("default", "latest")
     assert fico_sdk.RUST_SDK_VERSION == _core.RUST_SDK_VERSION
     assert _core.UV_VERSION
     assert _core.UV_ENV == "FICO_UV"
