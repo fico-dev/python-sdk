@@ -109,7 +109,7 @@ class SwitchbackMixin(_PlatformBase):
                 switchback_id,
                 name,
                 description,
-                comparison.to_json().encode(),
+                _json(comparison),
                 unit_duration_minutes,
                 units,
                 start.isoformat() if isinstance(start, datetime) else start,
