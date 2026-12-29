@@ -404,17 +404,19 @@ The runtime helpers run inside a workspace's code, not in a host: they read the 
 ```python
 from fico_sdk.decision import runtime
 
-run = runtime.load()                          # the input, and the options from workspace.yaml and the arguments
-runtime.log("Solving...")                    # to stderr: the run's logs
-solution = solve(run.input, duration=run.options["duration"])
+run = runtime.load()                    # the input, and the options from workspace.yaml and the arguments
+runtime.log("Solving...")               # to stderr: the run's logs
+with runtime.redirect_stdout():         # what a library prints goes to the run's logs too
+    solution = solve(run.input, duration=run.options["duration"])
 runtime.write(
     output=solution,
     metrics={"cost": 42.0},
     assets=[…],
+    options=run.options,
 )
 ```
 
-The Runtime helpers task (Wave 4) binds it; its exact functions follow the Rust module's (`load`, `write`, `log`). Until then, the scaffold declares the module with stubs.
+`load`, `write` and `log` are the Rust module's functions, one binding each, and `RuntimeRun` is the model that `load` returns. `redirect_stdout()` is the one helper of Python's own (§12): it points `sys.stdout` at `sys.stderr` for a block, so that a library that prints doesn't break a JSON workspace's output.
 
 ### 5.10 Docstrings and types
 
@@ -501,7 +503,7 @@ The construction methods (`Platform::new`, `with_home`, `with_uv`, `with_console
 | `Error`, `ProfileProblem`, `Result` | `fico_sdk.errors` (§5.5) | Full scaffolding |
 | `VERSION` | `fico_sdk.RUST_SDK_VERSION`; `fico_sdk.VERSION` is this package's (§5.8) | Full scaffolding |
 | `decision::platform::{DEFAULT_INSTANCE_ID, LATEST_INSTANCE_ID}` | Constants of `fico_sdk.decision` | Instances |
-| `decision::runtime::{load, write, log, RuntimeLoadParams, RuntimeRun, RuntimeWriteParams}` | `fico_sdk.decision.runtime` (§5.9): `RuntimeRun` is a model, and the params structs' fields are parameters | Runtime helpers |
+| `decision::runtime::{load, write, log, RuntimeLoadParams, RuntimeRun, RuntimeWriteParams}` | `fico_sdk.decision.runtime` (§5.9): `load`, `write` and `log`, whose parameters are the params structs' fields; `RuntimeRun` is a model; and `redirect_stdout()`, Python's own (§12) | Runtime helpers |
 | `decision::platform::{PushProgress, PushEvent}` | `progress=` on `push_workspace`, and `PushEvent`, a discriminated union of one model per event, in `_types/push.py` (Rust keeps it in `platform/workspace.rs`, whose Python file is the reference slice's) | Workspace push |
 | Every data type in `decision::types` (136 structs and enums) | One model or enum each (§5.4) | The task of its noun; shared run, polling and experiment types: Shared run types and polling |
 
@@ -973,7 +975,13 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Auth** (Wave 4): To do.
 
-* **Runtime helpers** (Wave 4): To do.
+* **Runtime helpers** (Wave 4): ✅ Done ([#35](https://github.com/fico-dev/python-sdk/pull/35)). As built:
+    - **Functions:** `fico_sdk.decision.runtime` has `load(workspace_dir=None, args=None, input_path=None)`, `write(workspace_dir=None, output=None, output_files=None, metrics=None, assets=None, options=None, output_dir=None)` and `log(message)`, each one call to the scaffold's binding, with the params' fields in Rust's order. `write` passes the Rust default, `{}`, for `output_files=None`, and writes a model given as `output` with its API names (`_json`). Callers import the module with `from fico_sdk.decision import runtime`, as for `manifest`.
+    - **`args`:** `None` passes `sys.argv[1:]`, the Python program's arguments. Rust's `std::env::args` is empty in an extension module on musl, one of the wheels' targets, and holds the interpreter's own flags elsewhere.
+    - **`RuntimeRun`** is a frozen model in `runtime.py`, as Rust keeps it in `runtime.rs` (R9), with no `_types` file. Its samples are in `tests/drift/samples/runtime.json`; it has no `JsonSchema`, so only the round trip checks it.
+    - **File descriptors:** the Rust SDK reads stdin and writes stdout and stderr through the process's file descriptors, not `sys.stdin`, `sys.stdout` and `sys.stderr`. So `write` still writes a JSON workspace's output inside `redirect_stdout()`, which is a `contextlib.redirect_stdout(sys.stderr)`; native code that writes to the stdout descriptor itself is not redirected, since an fd-level redirect would redirect `write` too. In-process tests read both with `capfd`.
+    - **Tests:** `tests/test_decision_runtime.py` checks each parameter's wiring, and runs a `json` and a `multi-file` Python workspace that use the helpers as attached local runs, through `_core.local_create_run` and `local_get_run`, since `Local`'s run methods are the Local runs task's. A fake `uv`, a `sh` or `.cmd` script over a Python shim, runs `main.py` with the test's own Python, which has `fico_sdk`, so the runs need no network. They check the output, metrics, assets and logs in the run's directory.
+    - **Pin:** `fico-sdk` 0.0.3, which the Instances task moved to with the rename of environments to instances (above). This task made the same move, and its merge with `main` kept the Instances task's; `decision::runtime` is the same in 0.0.2 and 0.0.3.
 
 * **Agent workflow and guardrails** (Wave 4): To do.
 
