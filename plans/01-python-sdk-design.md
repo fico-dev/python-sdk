@@ -941,7 +941,10 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Shadow tests** (Wave 4): To do.
 
-* **Switchback tests** (Wave 4): To do.
+* **Switchback tests** (Wave 4): ✅ Done ([#25](https://github.com/fico-dev/python-sdk/pull/25)). As built:
+    - **Models:** `SwitchbackTest`, `SwitchbackTestMetadata`, `SwitchbackPlan` and `SwitchbackPlanUnit` are frozen; `TestComparisonSingle`, which `create_switchback` takes, is mutable, with both fields required, as serde reads them. Timestamps are `datetime`, and `SwitchbackPlanUnit.index` is `Annotated[int, Field(ge=0)]`.
+    - **Methods:** required parameters first (`comparison`, `unit_duration_minutes`, `units`), then the optional ones in Rust's order (R6). `comparison` crosses through `_json`, as every model argument does. `start` takes `str | datetime`: a `datetime` is sent as its `isoformat()`, so the Rust SDK refuses one without a time zone (`InvalidError`). `intent` is the shadow types' `StopIntent`. A `nan` `unit_duration_minutes` is the bridge's plain `ValueError`, since JSON has no NaN, not the Rust SDK's `InvalidError`.
+    - **Tests:** `tests/test_decision_platform_switchback.py` imports `TestComparisonSingle` under another name, since pytest collects the `Test*` classes of a test module. The samples are in `tests/drift/samples/switchback.json`; the first `SwitchbackTest` is a started test with a run, as `get_switchback` returns it.
 
 * **Acceptance tests** (Wave 4): ✅ Done ([#23](https://github.com/fico-dev/python-sdk/pull/23)). As built:
     - **Pin:** `fico-sdk` 0.0.3, which the Instances task moved to with the rename of environments to instances (above). This task made the same move, and its merge with `main` kept the Instances task's; the acceptance methods and models use the 0.0.3 names (`baseline_instance_id`, `candidate_instance_id`, `ComparisonInstance`).
