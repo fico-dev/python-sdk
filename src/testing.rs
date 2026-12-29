@@ -143,12 +143,12 @@ drift_types! {
         // decision/types/ensemble.rs
         EnsembleDefinition, RunGroup, RuleObjective, RuleToleranceType, RuleTolerance,
         EvaluationRule,
-        // decision/types/instance.rs
-        Instance, InstanceConfiguration,
         // decision/types/experiment.rs
         ExperimentStatus,
         // decision/types/input_set.rs
         InputSet, ManagedInput,
+        // decision/types/instance.rs
+        Instance, InstanceConfiguration,
         // decision/types/integration.rs
         Integration, IntegrationType, IntegrationProvider, ExecutableType, IntegrationHealth,
         IntegrationHealthStatus,

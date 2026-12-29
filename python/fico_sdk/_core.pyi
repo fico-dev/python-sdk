@@ -381,32 +381,6 @@ def platform_update_ensemble(
 ) -> bytes: ...
 def platform_delete_ensemble(root: Platform, workspace_id: str, ensemble_id: str) -> None: ...
 
-# instance.rs
-def platform_create_instance(
-    root: Platform,
-    workspace_id: str,
-    build_id: str,
-    instance_id: str | None,
-    name: str | None,
-    description: str | None,
-    configuration: bytes | None,
-    exist_ok: bool,
-) -> bytes: ...
-def platform_get_instance(root: Platform, workspace_id: str, instance_id: str) -> bytes: ...
-def platform_instance_exists(root: Platform, workspace_id: str, instance_id: str) -> bool: ...
-def platform_list_instances(root: Platform, workspace_id: str) -> bytes: ...
-def platform_update_instance(
-    root: Platform,
-    workspace_id: str,
-    instance_id: str,
-    name: str | None,
-    description: str | None,
-    build_id: str | None,
-    configuration: bytes | None,
-    locked: bool | None,
-) -> bytes: ...
-def platform_delete_instance(root: Platform, workspace_id: str, instance_id: str) -> None: ...
-
 # input_set.rs
 def platform_create_input_set(
     root: Platform,
@@ -432,6 +406,32 @@ def platform_update_input_set(
     inputs: bytes | None,
 ) -> bytes: ...
 def platform_delete_input_set(root: Platform, workspace_id: str, input_set_id: str, polling: bytes | None) -> None: ...
+
+# instance.rs
+def platform_create_instance(
+    root: Platform,
+    workspace_id: str,
+    build_id: str,
+    instance_id: str | None,
+    name: str | None,
+    description: str | None,
+    configuration: bytes | None,
+    exist_ok: bool,
+) -> bytes: ...
+def platform_get_instance(root: Platform, workspace_id: str, instance_id: str) -> bytes: ...
+def platform_instance_exists(root: Platform, workspace_id: str, instance_id: str) -> bool: ...
+def platform_list_instances(root: Platform, workspace_id: str) -> bytes: ...
+def platform_update_instance(
+    root: Platform,
+    workspace_id: str,
+    instance_id: str,
+    name: str | None,
+    description: str | None,
+    build_id: str | None,
+    configuration: bytes | None,
+    locked: bool | None,
+) -> bytes: ...
+def platform_delete_instance(root: Platform, workspace_id: str, instance_id: str) -> None: ...
 
 # integration.rs
 def platform_create_integration(

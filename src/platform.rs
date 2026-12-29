@@ -133,19 +133,6 @@ bind!(platform platform_update_ensemble = update_ensemble(workspace_id: String, 
 } -> EnsembleDefinition);
 bind!(platform platform_delete_ensemble = delete_ensemble(workspace_id: String, ensemble_id: String) -> ());
 
-// instance.rs
-
-bind!(platform platform_create_instance = create_instance(workspace_id: String, build_id: String) {
-    InstanceCreateParams { instance_id, name, description, configuration, exist_ok }
-} -> Instance);
-bind!(platform platform_get_instance = get_instance(workspace_id: String, instance_id: String) -> Instance);
-bind!(platform platform_instance_exists = instance_exists(workspace_id: String, instance_id: String) -> bool);
-bind!(platform platform_list_instances = list_instances(workspace_id: String) -> Vec<Instance>);
-bind!(platform platform_update_instance = update_instance(workspace_id: String, instance_id: String) {
-    InstanceUpdateParams { name, description, build_id, configuration, locked }
-} -> Instance);
-bind!(platform platform_delete_instance = delete_instance(workspace_id: String, instance_id: String) -> ());
-
 // input_set.rs
 
 bind!(platform platform_create_input_set = create_input_set(workspace_id: String) {
@@ -159,6 +146,19 @@ bind!(platform platform_update_input_set = update_input_set(workspace_id: String
 bind!(platform platform_delete_input_set = delete_input_set(workspace_id: String, input_set_id: String) {
     InputSetDeleteParams { polling }
 } -> ());
+
+// instance.rs
+
+bind!(platform platform_create_instance = create_instance(workspace_id: String, build_id: String) {
+    InstanceCreateParams { instance_id, name, description, configuration, exist_ok }
+} -> Instance);
+bind!(platform platform_get_instance = get_instance(workspace_id: String, instance_id: String) -> Instance);
+bind!(platform platform_instance_exists = instance_exists(workspace_id: String, instance_id: String) -> bool);
+bind!(platform platform_list_instances = list_instances(workspace_id: String) -> Vec<Instance>);
+bind!(platform platform_update_instance = update_instance(workspace_id: String, instance_id: String) {
+    InstanceUpdateParams { name, description, build_id, configuration, locked }
+} -> Instance);
+bind!(platform platform_delete_instance = delete_instance(workspace_id: String, instance_id: String) -> ());
 
 // integration.rs
 
@@ -359,17 +359,17 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
         platform_list_ensembles,
         platform_update_ensemble,
         platform_delete_ensemble,
+        platform_create_input_set,
+        platform_get_input_set,
+        platform_list_input_sets,
+        platform_update_input_set,
+        platform_delete_input_set,
         platform_create_instance,
         platform_get_instance,
         platform_instance_exists,
         platform_list_instances,
         platform_update_instance,
         platform_delete_instance,
-        platform_create_input_set,
-        platform_get_input_set,
-        platform_list_input_sets,
-        platform_update_input_set,
-        platform_delete_input_set,
         platform_create_integration,
         platform_get_integration,
         platform_integration_exists,
