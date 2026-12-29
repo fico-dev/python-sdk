@@ -55,7 +55,6 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
-    SecretStr,
     SerializerFunctionWrapHandler,
     model_serializer,
     model_validator,
@@ -63,7 +62,7 @@ from pydantic import (
 
 from fico_sdk import _core
 from fico_sdk._convert import _parse, _parse_any
-from fico_sdk._models import FicoModel
+from fico_sdk._models import FicoModel, _Secret
 from fico_sdk.auth import Team
 from fico_sdk.errors import FicoError
 
@@ -126,14 +125,6 @@ API_KEY_ENV: Final[str] = _core.API_KEY_ENV
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 
 
-def _reveal(secret: SecretStr) -> str:
-    """Return the value of `secret`, which the bridge and `to_dict` write as it is."""
-    return secret.get_secret_value()
-
-
-_Secret: TypeAlias = Annotated[SecretStr, PlainSerializer(_reveal, return_type=str)]
-"""A `SecretStr` that `repr()` hides, and that serializes to its real value."""
-
 _Error: TypeAlias = Annotated[FicoError, PlainSerializer(str, return_type=str)]
 """A `FicoError` held as data, which serializes to its text."""
 
@@ -195,7 +186,7 @@ class ApiKeyProfile(FicoModel):
     """
     A profile that authenticates with an API key, sent as `Authorization: Bearer <key>`.
 
-    In `config.yaml`, its `auth_type` is `api_key`. Its `repr()` never shows the API key.
+    In `config.yaml`, its `auth_type` is `api_key`. Its `repr()` and validation error messages never show the API key.
 
     You can import `ApiKeyProfile` directly from `fico_sdk.config`:
 
@@ -218,6 +209,8 @@ class ApiKeyProfile(FicoModel):
     >>> ApiKeyProfile(api_key="key-1234", endpoint="api.example.com")
     ApiKeyProfile(auth_type='api_key', endpoint='api.example.com', api_key=SecretStr('**********'))
     """
+
+    model_config = ConfigDict(hide_input_in_errors=True, validate_assignment=True)
 
     auth_type: Literal["api_key"] = "api_key"
     """The profile's type, `api_key`."""
@@ -337,7 +330,7 @@ class Env(FicoModel):
     The environment variables that `Config.resolve` and `Platform.from_profile` read.
 
     A plain model, so that callers and tests can set them without the process environment: `Env.from_process()` reads
-    them from it. Its `repr()` never shows the API key.
+    them from it. Its `repr()` and validation error messages never show the API key.
 
     You can import `Env` directly from `fico_sdk.config`:
 
@@ -359,6 +352,8 @@ class Env(FicoModel):
     >>> from fico_sdk.config import Env
     >>> env = Env(profile="ci", endpoint="api.example.com")
     """
+
+    model_config = ConfigDict(hide_input_in_errors=True, validate_assignment=True)
 
     profile: str | None = None
     """The profile name (`FICO_PROFILE`), which replaces the profile given."""
@@ -414,7 +409,8 @@ class Credential(FicoModel):
     """
     How a resolved profile authenticates.
 
-    `kind` says which credential it is, and its field is set. Its `repr()` never shows the API key.
+    `kind` says which credential it is, and its field is set. Its `repr()` and validation error messages never show the
+    API key.
 
     You can import `Credential` directly from `fico_sdk.config`:
 
@@ -432,7 +428,7 @@ class Credential(FicoModel):
         For `SESSION`: the PKCE session's name. Its tokens are in `<home>/auth/<session>/tokens.json`.
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
     kind: CredentialKind
     """Which credential it is."""
@@ -529,7 +525,7 @@ class Resolved(FicoModel):
         The environment variables that replaced a value of the profile, so that the caller can warn about them.
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
     profile: str | None = None
     """Name of the profile, or `None` when only the environment was used."""
@@ -581,6 +577,8 @@ class Config(FicoModel):
     >>> config.profiles["dev"].endpoint
     'https://api.example.com'
     """
+
+    model_config = ConfigDict(hide_input_in_errors=True, validate_assignment=True)
 
     default_profile: str | None = None
     """Name of the default profile, or `None` when there are no profiles."""
@@ -948,7 +946,7 @@ class NamedProfile(FicoModel):
     'api_key'
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
     name: str
     """Name of the profile."""
@@ -1063,7 +1061,7 @@ class ProfileCreated(FicoModel):
         The profile's previous session, if no profile uses it anymore, and what happened to its tokens.
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
 
     profile: NamedProfile
     """The profile as saved, with its API key masked."""
