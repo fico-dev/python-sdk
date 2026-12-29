@@ -939,7 +939,11 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **Tests:** `tests/test_decision_platform_secrets.py` ports the Rust SDK's tests of the methods, and checks that no value shows in a `repr()`, a `str()`, a `ValidationError` or an `InvalidError`, while `to_dict()`, `to_json()` and the requests carry it; `tests/test_config.py` checks the config models' validation errors. The samples are in `tests/drift/samples/secrets.json`.
     - **Bridge:** unchanged.
 
-* **Shadow tests** (Wave 4): To do.
+* **Shadow tests** (Wave 4): ✅ Done ([#27](https://github.com/fico-dev/python-sdk/pull/27)). As built:
+    - **Models:** every type of `decision/types/shadow.rs`, in `_types/shadow.py`. `ShadowTest` and `ShadowTestMetadata` are frozen; `TestComparison`, `StartEvents` and `TerminationEvents` are input-side, so mutable, and their fields are required where serde requires them (`maximum_runs`, both comparison fields). The timestamps and the event times are `datetime` (§5.4): a `datetime` without a time zone is written without an offset, which the Rust SDK refuses as not RFC 3339 (`InvalidError`). `maximum_runs` is only unsigned: its 1 to 300 range is the Rust SDK's check (R1). `StopIntent` stays a plain `StrEnum`, without `UNKNOWN`, since the Rust enum has no `Unknown` variant, so it refuses other values.
+    - **Methods:** `create_shadow(workspace_id, comparisons, termination_events, shadow_id=None, name=None, description=None, start_events=None)`: the required params fields come before the optional ones (R6), and the binding still takes them in the struct's order. `stop_shadow` takes `intent` as a `StopIntent`, then `polling`. `_convert._json`'s overloads type the required `comparisons` and `termination_events` as `bytes`, as their bindings take them.
+    - **Tests:** `tests/test_decision_platform_shadow.py` imports `TestComparison` under another name, since pytest would collect a `Test…` class. The polling tests answer the metadata request, which `stop_shadow` and `delete_shadow` poll.
+    - **Samples:** `tests/drift/samples/shadow.json`; the first `ShadowTest` is a completed one with two runs, written as the Rust SDK emits them (no legacy `status`), and the method tests answer with it.
 
 * **Switchback tests** (Wave 4): To do.
 
