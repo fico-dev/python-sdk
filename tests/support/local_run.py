@@ -1,8 +1,9 @@
 """
-Helpers that write a local run's directory in the Rust SDK's layout, so a test can follow or read a run without one.
+Helpers that move a local run along by hand, in the Rust SDK's layout, so a test can follow it while it runs.
 
-A local run lives in `<src>/.fico/runs/<run_id>/`: its information in `<run_id>.json`, with API names, and what the
+A local run lives in `local_run_dir(src, run_id)`: its information in `<run_id>.json`, with API names, and what the
 workspace wrote to stderr in `logs/logs.log`. Without an `exit.json`, the Rust SDK leaves the status as it is written.
+`support.write_workspace` writes the workspace, and `support.write_local_run` a run that has ended.
 """
 
 import json
@@ -11,27 +12,17 @@ import sys
 import time
 from pathlib import Path
 
-__all__ = ["RUN_ID", "append_log", "run_dir", "set_status", "workspace"]
+from support import local_run_dir
+
+__all__ = ["RUN_ID", "append_log", "set_status"]
 
 RUN_ID = "local-3k9x0q2a"
 """The ID of the run that the helpers write by default."""
 
 
-def workspace(directory: Path) -> Path:
-    """Write a workspace with a minimal `workspace.yaml` into `directory`, and return its resolved path."""
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "workspace.yaml").write_text("files: [main.py]\n", encoding="utf-8")
-    return directory.resolve()
-
-
-def run_dir(src: Path, run_id: str = RUN_ID) -> Path:
-    """Return the directory of the local run `run_id` of the workspace in `src`."""
-    return src / ".fico" / "runs" / run_id
-
-
 def set_status(src: Path, status: str, run_id: str = RUN_ID) -> None:
     """Write the information file of the run `run_id` in `src`, with `status`, atomically, as executors do."""
-    directory = run_dir(src, run_id)
+    directory = local_run_dir(src, run_id)
     directory.mkdir(parents=True, exist_ok=True)
     information = {
         "id": run_id,
@@ -60,7 +51,7 @@ def set_status(src: Path, status: str, run_id: str = RUN_ID) -> None:
 
 def append_log(src: Path, text: str | bytes, run_id: str = RUN_ID) -> None:
     """Append `text` to the `logs/logs.log` of the run `run_id` of the workspace in `src`, creating it."""
-    logs = run_dir(src, run_id) / "logs"
+    logs = local_run_dir(src, run_id) / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     with (logs / "logs.log").open("ab") as file:
         file.write(text.encode() if isinstance(text, str) else text)

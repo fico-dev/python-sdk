@@ -14,8 +14,8 @@ import pytest
 from fico_sdk.decision import PollingOptions, TimestampedRunLog
 from fico_sdk.errors import InvalidError, NotFoundError, StatusError, WaitError
 from mock_server import MockServer, Response
-from support import TOKEN, local, platform
-from support.local_run import RUN_ID, append_log, set_status, workspace
+from support import TOKEN, local, platform, write_workspace
+from support.local_run import RUN_ID, append_log, set_status
 
 SAMPLES = Path(__file__).parent / "drift" / "samples"
 
@@ -62,7 +62,7 @@ def assert_stopped(server: MockServer) -> None:
 @pytest.fixture
 def src(tmp_path: Path) -> Path:
     """A workspace, `routing`, in a temporary directory."""
-    return workspace(tmp_path / "routing")
+    return write_workspace(tmp_path / "routing")
 
 
 # Platform
