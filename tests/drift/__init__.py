@@ -18,7 +18,7 @@ from pydantic import BaseModel, TypeAdapter
 
 from fico_sdk import _core
 
-__all__ = ["MODULES", "Model", "models"]
+__all__ = ["EMITTED", "MODULES", "Model", "models"]
 
 MODULES = (
     "fico_sdk.decision",
@@ -36,6 +36,14 @@ own, which the drift tests leave alone.
 
 STRICT = "fico_sdk.decision"
 """The module whose every model must be a Rust type."""
+
+EMITTED = frozenset({"PushEvent"})
+"""The Rust types that the Rust SDK only emits, to a callback, which the drift tests leave to the tests of their method.
+
+They have no JSON Schema and no `Deserialize`, and their variants can't be built outside the Rust SDK, so the bridge can
+neither describe nor read them. The tests of the method that emits them compare each event's JSON from Rust with its
+model's instead: `PushEvent`'s are in `tests/test_decision_platform_workspace_push.py`.
+"""
 
 
 @dataclass(frozen=True)
@@ -56,6 +64,8 @@ class Model:
     """Whether it is one model of an exported union, which the union's checks cover."""
     stub: bool
     """Whether it is a stub of the scaffold, still marked `TODO(`, which its task checks when it finishes it."""
+    emitted: bool
+    """Whether the Rust SDK only emits it (`EMITTED`), so the tests of its method check it instead."""
 
     @property
     def is_enum(self) -> bool:
@@ -74,8 +84,14 @@ def _is_union(value: object) -> bool:
 
 
 def _union_models(value: object) -> tuple[type, ...]:
-    """The models of the annotated union `value`."""
-    return tuple(member for member in typing.get_args(typing.get_args(value)[0]) if isinstance(member, type))
+    """The models of the annotated union `value`, whose members may be annotated too, as `PushEvent`'s `Tag`s are."""
+    members = (_unannotated(member) for member in typing.get_args(typing.get_args(value)[0]))
+    return tuple(member for member in members if isinstance(member, type))
+
+
+def _unannotated(value: object) -> object:
+    """Return `value` without its `Annotated` metadata."""
+    return typing.get_args(value)[0] if typing.get_origin(value) is Annotated else value
 
 
 def _is_stub(value: object) -> bool:
@@ -117,6 +133,7 @@ def models() -> tuple[Model, ...]:
                     rust_schema=rust_schema,
                     variant=value in variants,
                     stub=_is_stub(value),
+                    emitted=name in EMITTED,
                 )
             )
     return tuple(sorted(found, key=lambda model: model.name))

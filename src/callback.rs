@@ -12,9 +12,6 @@ use std::sync::Arc;
 use pyo3::prelude::*;
 
 /// Where a call's Rust callback sends its events. Cheap to clone.
-///
-/// Until the callback bindings (`push.rs`, `logs.rs`, `auth.rs`) are done,
-/// only the `testing` feature's helpers send events.
 pub(crate) struct Sink<E> {
     send: Arc<dyn Fn(E) + Send + Sync>,
 }
@@ -35,7 +32,6 @@ impl<E> Sink<E> {
 
     /// Sends `event` to the waiting thread. After the call ended or was
     /// cancelled, the event is dropped.
-    #[cfg_attr(not(feature = "testing"), allow(dead_code))]
     pub(crate) fn send(&self, event: E) {
         (self.send)(event);
     }
@@ -46,7 +42,6 @@ impl<E> Sink<E> {
 /// # Errors
 ///
 /// Returns the exception that the callback raised.
-#[cfg_attr(not(feature = "testing"), allow(dead_code))]
 pub(crate) fn call<'py, A>(py: Python<'py>, callback: &Py<PyAny>, argument: A) -> PyResult<()>
 where
     A: IntoPyObject<'py>,
