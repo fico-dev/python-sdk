@@ -99,8 +99,8 @@ class EnsembleMixin(_PlatformBase):
                 ensemble_id,
                 name,
                 description,
-                _json(run_groups) or b"[]",
-                _json(rules) or b"[]",
+                _json(run_groups),
+                _json(rules),
             ),
         )
 
