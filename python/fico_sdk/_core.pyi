@@ -87,8 +87,8 @@ __all__ = [
     "platform_create_account",
     "platform_create_build",
     "platform_create_ensemble",
-    "platform_create_instance",
     "platform_create_input_set",
+    "platform_create_instance",
     "platform_create_integration",
     "platform_create_managed_input",
     "platform_create_run",
@@ -103,8 +103,8 @@ __all__ = [
     "platform_delete_account",
     "platform_delete_build",
     "platform_delete_ensemble",
-    "platform_delete_instance",
     "platform_delete_input_set",
+    "platform_delete_instance",
     "platform_delete_integration",
     "platform_delete_managed_input",
     "platform_delete_run",
@@ -118,15 +118,14 @@ __all__ = [
     "platform_delete_workspace",
     "platform_disable_sso",
     "platform_enable_sso",
-    "platform_instance_exists",
     "platform_follow_run_logs",
     "platform_from_profile",
     "platform_get_acceptance",
     "platform_get_account",
     "platform_get_build",
     "platform_get_ensemble",
-    "platform_get_instance",
     "platform_get_input_set",
+    "platform_get_instance",
     "platform_get_integration",
     "platform_get_integration_health",
     "platform_get_managed_input",
@@ -144,12 +143,13 @@ __all__ = [
     "platform_get_switchback",
     "platform_get_switchback_metadata",
     "platform_get_workspace",
+    "platform_instance_exists",
     "platform_integration_exists",
     "platform_list_acceptances",
     "platform_list_builds",
     "platform_list_ensembles",
-    "platform_list_instances",
     "platform_list_input_sets",
+    "platform_list_instances",
     "platform_list_integrations",
     "platform_list_managed_inputs",
     "platform_list_run_assets",
@@ -170,8 +170,8 @@ __all__ = [
     "platform_update_account",
     "platform_update_build",
     "platform_update_ensemble",
-    "platform_update_instance",
     "platform_update_input_set",
+    "platform_update_instance",
     "platform_update_integration",
     "platform_update_managed_input",
     "platform_update_run",
@@ -381,32 +381,6 @@ def platform_update_ensemble(
 ) -> bytes: ...
 def platform_delete_ensemble(root: Platform, workspace_id: str, ensemble_id: str) -> None: ...
 
-# instance.rs
-def platform_create_instance(
-    root: Platform,
-    workspace_id: str,
-    build_id: str,
-    instance_id: str | None,
-    name: str | None,
-    description: str | None,
-    configuration: bytes | None,
-    exist_ok: bool,
-) -> bytes: ...
-def platform_get_instance(root: Platform, workspace_id: str, instance_id: str) -> bytes: ...
-def platform_instance_exists(root: Platform, workspace_id: str, instance_id: str) -> bool: ...
-def platform_list_instances(root: Platform, workspace_id: str) -> bytes: ...
-def platform_update_instance(
-    root: Platform,
-    workspace_id: str,
-    instance_id: str,
-    name: str | None,
-    description: str | None,
-    build_id: str | None,
-    configuration: bytes | None,
-    locked: bool | None,
-) -> bytes: ...
-def platform_delete_instance(root: Platform, workspace_id: str, instance_id: str) -> None: ...
-
 # input_set.rs
 def platform_create_input_set(
     root: Platform,
@@ -432,6 +406,32 @@ def platform_update_input_set(
     inputs: bytes | None,
 ) -> bytes: ...
 def platform_delete_input_set(root: Platform, workspace_id: str, input_set_id: str, polling: bytes | None) -> None: ...
+
+# instance.rs
+def platform_create_instance(
+    root: Platform,
+    workspace_id: str,
+    build_id: str,
+    instance_id: str | None,
+    name: str | None,
+    description: str | None,
+    configuration: bytes | None,
+    exist_ok: bool,
+) -> bytes: ...
+def platform_get_instance(root: Platform, workspace_id: str, instance_id: str) -> bytes: ...
+def platform_instance_exists(root: Platform, workspace_id: str, instance_id: str) -> bool: ...
+def platform_list_instances(root: Platform, workspace_id: str) -> bytes: ...
+def platform_update_instance(
+    root: Platform,
+    workspace_id: str,
+    instance_id: str,
+    name: str | None,
+    description: str | None,
+    build_id: str | None,
+    configuration: bytes | None,
+    locked: bool | None,
+) -> bytes: ...
+def platform_delete_instance(root: Platform, workspace_id: str, instance_id: str) -> None: ...
 
 # integration.rs
 def platform_create_integration(
