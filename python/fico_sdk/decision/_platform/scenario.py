@@ -1,7 +1,5 @@
 """The scenario test methods of `Platform`, from the Rust SDK's `decision/platform/scenario.rs`."""
 
-from typing import cast
-
 from fico_sdk import _core
 from fico_sdk._convert import _json, _parse
 from fico_sdk.decision._platform._base import _PlatformBase
@@ -139,8 +137,7 @@ class ScenarioMixin(_PlatformBase):
                 scenario_id,
                 name,
                 description,
-                # A list of models is always written, as `[]` when it is empty.
-                cast(bytes, _json(scenarios)),
+                _json(scenarios),
                 repetitions,
             ),
         )
