@@ -198,7 +198,7 @@ def test_get_run_information_takes_src_as_a_string(workspace: Workspace) -> None
 
 
 def test_a_registered_workspace_is_found_by_its_id_alone(workspace: Workspace) -> None:
-    _core.local_register_workspace(workspace.local._inner, workspace.src, "routing", None)
+    workspace.local.register_workspace(src=workspace.src, workspace_id="routing")
     workspace.run("local-a", "succeeded")
 
     found = workspace.local.get_run_information(run_id="local-a", workspace_id="routing")
