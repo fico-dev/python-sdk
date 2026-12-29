@@ -2,9 +2,9 @@
 
 from collections.abc import Mapping
 from enum import StrEnum
-from typing import Any, Self
+from typing import Annotated, Any, Self, TypeAlias
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, PlainSerializer, SecretStr
 
 __all__ = ["FicoModel", "OrUnknown"]
 
@@ -95,3 +95,18 @@ class OrUnknown(StrEnum):
     def _missing_(cls, value: object) -> Self | None:
         """Read a string this version of the SDK does not know as `UNKNOWN`."""
         return cls("unknown") if isinstance(value, str) else None
+
+
+def _reveal(secret: SecretStr) -> str:
+    """Return the value of `secret`, which the bridge and `to_dict` write as it is."""
+    return secret.get_secret_value()
+
+
+_Secret: TypeAlias = Annotated[SecretStr, PlainSerializer(_reveal, return_type=str)]
+"""A `SecretStr` that `repr()` hides, and that serializes to its real value.
+
+A model with a field of this type, or with a model that has one, also sets `hide_input_in_errors`: Pydantic takes it
+from the model being validated, not from the nested one, and a `ValidationError` message would show the input otherwise.
+A mutable one also sets `validate_assignment`, so that assigning a plain string makes a `SecretStr`. The setting hides
+the input in the message only: `ValidationError.errors()` and `json()` still include it, unless `include_input=False`.
+"""
