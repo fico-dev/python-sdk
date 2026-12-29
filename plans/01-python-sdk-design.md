@@ -969,7 +969,13 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
 
 * **Workspace push** (Wave 4): To do.
 
-* **Local workspaces** (Wave 4): To do.
+* **Local workspaces** (Wave 4): ✅ Done ([#36](https://github.com/fico-dev/python-sdk/pull/36)). As built:
+    - **Pin:** built on `fico-sdk` 0.0.3, whose pin move and instance rename came with the Instances task ([#24](https://github.com/fico-dev/python-sdk/pull/24)), so `sync_workspace` takes `instance_id`.
+    - **Methods:** `_local/workspace.py`, each one call to its binding. The `LocalWorkspaceRef` that Rust takes first is `workspace_id=None, src=None`, after the required parameters (R6): `register_workspace(src, workspace_id=None, description=None)` takes its params as they are, and `sync_workspace(platform, platform_workspace_id, workspace_id=None, src=None, run_ids=None, instance_id=None)`, which passes `platform._inner` and sends `run_ids=None` as the Rust default, `[]`.
+    - **Models:** `LocalWorkspace` is frozen, with `src` a `Path`, `content_format` a `ContentFormat` (`UNKNOWN` for a format the SDK doesn't know) and the timestamps `datetime`s. `LocalWorkspaceRef` is a mutable model for parity (R3); no method takes it.
+    - **Raises:** the methods that change or read the registry also list `IoError` for the registry's own files, which some Rust `# Errors` sections leave out.
+    - **Tests:** `tests/support` has `write_workspace(directory, manifest=JSON_MANIFEST)`, `write_local_run(src, run_id, status=…, created_at=…, …)` and `local_run_dir(src, run_id)`: a workspace and a finished JSON run in the Rust SDK's run-directory layout (`<src>/.fico/runs/<run_id>/`), written as bytes so that Windows writes no `\r\n`. The sync tests answer the presigned uploads from a second mock server, the `bucket` fixture, and compare paths with `samefile`, since the registry resolves symlinks (with the `\\?\` prefix on Windows).
+    - **Samples:** `tests/drift/samples/local_workspace.json`, with one-segment `src` paths, which read and write the same on every OS.
 
 * **Local runs and the executor** (Wave 4): To do.
 
