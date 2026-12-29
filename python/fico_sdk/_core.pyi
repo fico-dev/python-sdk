@@ -18,11 +18,11 @@ __all__ = [
     "Client",
     "DEFAULT_CONSOLE_URL",
     "DEFAULT_ENDPOINT",
-    "DEFAULT_ENVIRONMENT_ID",
+    "DEFAULT_INSTANCE_ID",
     "DEFAULT_SESSION",
     "ENDPOINT_ENV",
     "HOME_ENV",
-    "LATEST_ENVIRONMENT_ID",
+    "LATEST_INSTANCE_ID",
     "Local",
     "PROFILE_ENV",
     "Platform",
@@ -88,8 +88,8 @@ __all__ = [
     "platform_create_account",
     "platform_create_build",
     "platform_create_ensemble",
-    "platform_create_environment",
     "platform_create_input_set",
+    "platform_create_instance",
     "platform_create_integration",
     "platform_create_managed_input",
     "platform_create_run",
@@ -104,8 +104,8 @@ __all__ = [
     "platform_delete_account",
     "platform_delete_build",
     "platform_delete_ensemble",
-    "platform_delete_environment",
     "platform_delete_input_set",
+    "platform_delete_instance",
     "platform_delete_integration",
     "platform_delete_managed_input",
     "platform_delete_run",
@@ -119,15 +119,14 @@ __all__ = [
     "platform_delete_workspace",
     "platform_disable_sso",
     "platform_enable_sso",
-    "platform_environment_exists",
     "platform_follow_run_logs",
     "platform_from_profile",
     "platform_get_acceptance",
     "platform_get_account",
     "platform_get_build",
     "platform_get_ensemble",
-    "platform_get_environment",
     "platform_get_input_set",
+    "platform_get_instance",
     "platform_get_integration",
     "platform_get_integration_health",
     "platform_get_managed_input",
@@ -145,12 +144,13 @@ __all__ = [
     "platform_get_switchback",
     "platform_get_switchback_metadata",
     "platform_get_workspace",
+    "platform_instance_exists",
     "platform_integration_exists",
     "platform_list_acceptances",
     "platform_list_builds",
     "platform_list_ensembles",
-    "platform_list_environments",
     "platform_list_input_sets",
+    "platform_list_instances",
     "platform_list_integrations",
     "platform_list_managed_inputs",
     "platform_list_run_assets",
@@ -171,8 +171,8 @@ __all__ = [
     "platform_update_account",
     "platform_update_build",
     "platform_update_ensemble",
-    "platform_update_environment",
     "platform_update_input_set",
+    "platform_update_instance",
     "platform_update_integration",
     "platform_update_managed_input",
     "platform_update_run",
@@ -286,11 +286,11 @@ class Platform:
 
     def __new__(cls, client: Client, home: StrPath | None, uv: StrPath | None, console_url: str | None) -> Self: ...
 
-DEFAULT_ENVIRONMENT_ID: Final[str]
-"""ID of a workspace's default environment."""
+DEFAULT_INSTANCE_ID: Final[str]
+"""ID of a workspace's default instance."""
 
-LATEST_ENVIRONMENT_ID: Final[str]
-"""ID of the environment that runs a workspace's latest build."""
+LATEST_INSTANCE_ID: Final[str]
+"""ID of the instance that runs a workspace's latest build."""
 
 # acceptance.rs
 def platform_create_acceptance(
@@ -299,8 +299,8 @@ def platform_create_acceptance(
     acceptance_id: str | None,
     name: str | None,
     description: str | None,
-    baseline_environment_id: str,
-    candidate_environment_id: str,
+    baseline_instance_id: str,
+    candidate_instance_id: str,
     input_set_id: str,
     metrics: bytes,
 ) -> bytes: ...
@@ -385,32 +385,6 @@ def platform_update_ensemble(
 ) -> bytes: ...
 def platform_delete_ensemble(root: Platform, workspace_id: str, ensemble_id: str) -> None: ...
 
-# environment.rs
-def platform_create_environment(
-    root: Platform,
-    workspace_id: str,
-    build_id: str,
-    environment_id: str | None,
-    name: str | None,
-    description: str | None,
-    configuration: bytes | None,
-    exist_ok: bool,
-) -> bytes: ...
-def platform_get_environment(root: Platform, workspace_id: str, environment_id: str) -> bytes: ...
-def platform_environment_exists(root: Platform, workspace_id: str, environment_id: str) -> bool: ...
-def platform_list_environments(root: Platform, workspace_id: str) -> bytes: ...
-def platform_update_environment(
-    root: Platform,
-    workspace_id: str,
-    environment_id: str,
-    name: str | None,
-    description: str | None,
-    build_id: str | None,
-    configuration: bytes | None,
-    locked: bool | None,
-) -> bytes: ...
-def platform_delete_environment(root: Platform, workspace_id: str, environment_id: str) -> None: ...
-
 # input_set.rs
 def platform_create_input_set(
     root: Platform,
@@ -418,7 +392,7 @@ def platform_create_input_set(
     input_set_id: str | None,
     name: str | None,
     description: str | None,
-    environment_id: str | None,
+    instance_id: str | None,
     start_time: str | None,
     end_time: str | None,
     maximum_runs: int | None,
@@ -436,6 +410,32 @@ def platform_update_input_set(
     inputs: bytes | None,
 ) -> bytes: ...
 def platform_delete_input_set(root: Platform, workspace_id: str, input_set_id: str, polling: bytes | None) -> None: ...
+
+# instance.rs
+def platform_create_instance(
+    root: Platform,
+    workspace_id: str,
+    build_id: str,
+    instance_id: str | None,
+    name: str | None,
+    description: str | None,
+    configuration: bytes | None,
+    exist_ok: bool,
+) -> bytes: ...
+def platform_get_instance(root: Platform, workspace_id: str, instance_id: str) -> bytes: ...
+def platform_instance_exists(root: Platform, workspace_id: str, instance_id: str) -> bool: ...
+def platform_list_instances(root: Platform, workspace_id: str) -> bytes: ...
+def platform_update_instance(
+    root: Platform,
+    workspace_id: str,
+    instance_id: str,
+    name: str | None,
+    description: str | None,
+    build_id: str | None,
+    configuration: bytes | None,
+    locked: bool | None,
+) -> bytes: ...
+def platform_delete_instance(root: Platform, workspace_id: str, instance_id: str) -> None: ...
 
 # integration.rs
 def platform_create_integration(
@@ -528,7 +528,7 @@ def platform_create_run(
     input_dir: StrPath | None,
     managed_input_id: str | None,
     upload_id: str | None,
-    environment_id: str | None,
+    instance_id: str | None,
     name: str | None,
     description: str | None,
     options: bytes,
@@ -543,7 +543,7 @@ def platform_clone_run(
     input_dir: StrPath | None,
     managed_input_id: str | None,
     upload_id: str | None,
-    environment_id: str | None,
+    instance_id: str | None,
     name: str | None,
     description: str | None,
     options: bytes,
@@ -554,7 +554,7 @@ def platform_track_run(
     root: Platform,
     workspace_id: str,
     tracked_run: bytes,
-    environment_id: str | None,
+    instance_id: str | None,
     content_format: str | None,
 ) -> bytes: ...
 
@@ -712,8 +712,8 @@ def platform_create_workspace(
     name: str | None,
     description: str | None,
     is_workflow: bool | None,
-    default_environment_id: str | None,
-    default_experiment_environment: str | None,
+    default_instance_id: str | None,
+    default_experiment_instance: str | None,
     exist_ok: bool,
 ) -> bytes: ...
 def platform_get_workspace(root: Platform, workspace_id: str) -> bytes: ...
@@ -724,8 +724,8 @@ def platform_update_workspace(
     workspace_id: str,
     name: str | None,
     description: str | None,
-    default_environment_id: str | None,
-    default_experiment_environment: str | None,
+    default_instance_id: str | None,
+    default_experiment_instance: str | None,
     settings: bytes | None,
     locked: bool | None,
 ) -> bytes: ...
@@ -817,7 +817,7 @@ def local_sync_workspace(
     platform: Platform,
     platform_workspace_id: str,
     run_ids: bytes,
-    environment_id: str | None,
+    instance_id: str | None,
 ) -> bytes: ...
 
 # executor.rs
