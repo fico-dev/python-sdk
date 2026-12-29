@@ -124,7 +124,7 @@ class Workspace(FicoModel):
     A workspace on the platform (an application in the API).
 
     A workspace holds the binary that its pushes upload, and the builds,
-    environments, runs and experiments made from it.
+    instances, runs and experiments made from it.
 
     You can import `Workspace` directly from `fico_sdk.decision`:
 
@@ -142,12 +142,11 @@ class Workspace(FicoModel):
         Description of the workspace.
     workspace_type : WorkspaceType, optional
         Kind of workspace (API: `type`).
-    default_environment_id : str, optional
-        ID of the environment that runs use by default (API:
+    default_instance_id : str, optional
+        ID of the instance that runs use by default (API:
         `default_instance`).
-    default_experiment_environment : str, optional
-        ID of the environment that experiments use by default (API:
-        `default_experiment_instance`).
+    default_experiment_instance : str, optional
+        ID of the instance that experiments use by default.
     subscription_id : str, optional
         ID of the marketplace subscription, for a subscription workspace.
     locked : bool, default=False
@@ -191,18 +190,14 @@ class Workspace(FicoModel):
         serialization_alias="type",
     )
     """Kind of workspace (API: `type`)."""
-    default_environment_id: str | None = Field(
+    default_instance_id: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("default_instance", "default_environment_id"),
+        validation_alias=AliasChoices("default_instance", "default_instance_id"),
         serialization_alias="default_instance",
     )
-    """ID of the environment that runs use by default (API: `default_instance`)."""
-    default_experiment_environment: str | None = Field(
-        default=None,
-        validation_alias=AliasChoices("default_experiment_instance", "default_experiment_environment"),
-        serialization_alias="default_experiment_instance",
-    )
-    """ID of the environment that experiments use by default (API: `default_experiment_instance`)."""
+    """ID of the instance that runs use by default (API: `default_instance`)."""
+    default_experiment_instance: str | None = None
+    """ID of the instance that experiments use by default."""
     subscription_id: str | None = None
     """ID of the marketplace subscription, for a subscription workspace."""
     locked: bool = False

@@ -25,7 +25,7 @@ abi3t = ["pyo3/abi3t-py315"]
 testing = ["dep:schemars"]
 
 [dependencies]
-fico-sdk = "0.0.2"
+fico-sdk = "0.0.3"
 pyo3 = "0.30"
 # The Rust types' JSON Schemas, for the drift tests (`testing` only). The
 # Rust SDK already depends on it, for its tool schemas.
