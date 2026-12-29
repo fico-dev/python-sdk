@@ -1,0 +1,59 @@
+{
+  "Instance": [
+    {
+      "id": "prod",
+      "application_id": "routing",
+      "version_id": "v1",
+      "name": "Production",
+      "description": "Plans the daily routes.",
+      "configuration": {
+        "execution_class": "6c9500mb870s",
+        "format": { "input": { "type": "json" } },
+        "options": { "solve.duration": "10s", "solve.iterations": "50" },
+        "secrets_collection_id": "routing-secrets",
+        "queuing": { "priority": 6, "disabled": false }
+      },
+      "locked": false,
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-02T08:30:00.250000Z"
+    },
+    {
+      "id": "latest",
+      "application_id": "routing",
+      "version_id": "build-x7k2",
+      "name": "latest",
+      "description": "",
+      "configuration": {},
+      "locked": true,
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-01T12:00:00Z"
+    },
+    {
+      "id": "warehouse",
+      "application_id": "routing",
+      "version_id": "v1",
+      "name": "Warehouse",
+      "description": "Runs through the warehouse integration.",
+      "configuration": {
+        "execution_class": "integration",
+        "integration_id": "dbx",
+        "queuing": { "priority": 6, "disabled": false }
+      },
+      "locked": false,
+      "created_at": "2026-10-01T12:00:00Z",
+      "updated_at": "2026-10-01T12:00:00Z"
+    }
+  ],
+  "InstanceConfiguration": [
+    {
+      "execution_class": "6c9500mb870s",
+      "format": { "input": { "type": "multi-file" }, "output": { "type": "json" } },
+      "options": { "solve.duration": "10s" },
+      "secrets_collection_id": "routing-secrets",
+      "queuing": { "priority": 1, "disabled": true },
+      "integration_id": "dbx"
+    },
+    {},
+    { "queuing": {} }
+  ]
+}
