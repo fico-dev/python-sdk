@@ -1,9 +1,9 @@
 //! `fico_sdk._core._testing`: helpers that the bridge's tests call, built
 //! only with the `testing` feature, so the wheels leave them out.
 //!
-//! No scaffold call panics on purpose, and every callback binding is still a
-//! stub, so these reach the panic, callback and wait paths of `runtime.rs`
-//! directly, and the `ToolError`s that no catalog tool raises on purpose.
+//! No call panics on purpose, and not every callback binding is done, so
+//! these reach the panic, callback and wait paths of `runtime.rs` directly,
+//! and the `ToolError`s that no catalog tool raises on purpose.
 //!
 //! `schema` and `round_trip` serve the drift tests (`tests/drift/`), which
 //! compare each Python model with its Rust type, by the type's name.

@@ -928,17 +928,17 @@ def platform_follow_run_logs(
     root: Platform,
     workspace_id: str,
     run_id: str,
-    polling: bytes | None,
+    polling: bytes,
     on_entry: Callable[[bytes], object] | None,
-) -> None: ...
+) -> bytes: ...
 def local_follow_run_logs(
     root: Local,
     workspace_id: str | None,
     src: StrPath | None,
     run_id: str,
-    polling: bytes | None,
+    polling: bytes,
     on_line: Callable[[str], object] | None,
-) -> None: ...
+) -> bytes: ...
 
 # push.rs
 
