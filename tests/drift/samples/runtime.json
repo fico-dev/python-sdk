@@ -1,0 +1,19 @@
+{
+  "RuntimeRun": [
+    {
+      "workspace_dir": "work",
+      "content_format": "json",
+      "input": { "stops": [1, 2], "depot": null },
+      "input_files": [],
+      "options": { "duration": 30, "label": "fast", "verbose": true, "gap": 0.5, "seed": null }
+    },
+    {
+      "workspace_dir": "work",
+      "content_format": "multi-file",
+      "input_dir": "inputs",
+      "input_files": ["a.json", "b.csv"],
+      "solutions_dir": "solutions",
+      "options": {}
+    }
+  ]
+}

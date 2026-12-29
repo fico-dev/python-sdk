@@ -86,7 +86,7 @@ bind!(local local_update_workspace = update_workspace(@workspace) {
     WorkspaceUpdateParams { description, new_workspace_id }
 } -> LocalWorkspace);
 bind!(local local_sync_workspace = sync_workspace(@workspace, platform: PlatformArg, platform_workspace_id: String) {
-    WorkspaceSyncParams { run_ids, environment_id }
+    WorkspaceSyncParams { run_ids, instance_id }
 } -> WorkspaceSynced);
 
 // executor.rs
