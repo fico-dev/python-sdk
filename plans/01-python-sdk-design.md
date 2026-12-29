@@ -921,7 +921,12 @@ One entry per §13 task, in §13 order. The PR that implements a task marks it d
     - **Tests:** `tests/test_decision_platform_{input_set,managed_input}.py`, with the reference slice's pattern, and the samples in `tests/drift/samples/input_set.json`, whose first `InputSet` and `ManagedInput` are the full ones.
     - **Bridge:** unchanged: the scaffold's bindings were enough.
 
-* **Ensembles** (Wave 4): To do.
+* **Ensembles** (Wave 4): ✅ Done ([#22](https://github.com/fico-dev/python-sdk/pull/22)). As built:
+    - **Pin:** `fico-sdk` 0.0.3, which the Instances task moved to with the rename of environments to instances (above). This task made the same move, and its merge with `main` kept the Instances task's; `RunGroup.instance_id` is the 0.0.3 name.
+    - **Models:** `EnsembleDefinition` is frozen; `RunGroup`, `EvaluationRule` and `RuleTolerance`, which `create_ensemble` takes, are mutable. Their fields that serde requires stay required, though the Rust types derive `Default`, since the drift test compares the required fields. `RunGroup.instance_id` has no alias: its Rust name is its wire name. `index` and `repetitions` are `Annotated[int, Field(ge=0)]`.
+    - **Methods:** `create_ensemble(workspace_id, run_groups, rules, ensemble_id=None, name=None, description=None)` takes the required `run_groups` and `rules` before the optional fields, though the Rust params list them last (R6); the binding still takes them in the struct's order. Lists of models cross through `_json(…)`.
+    - **Unknown values:** an `UNKNOWN` objective or tolerance type reaches the Rust SDK's own check, which reads it as `Unknown` and raises `InvalidError` before any request, as the docstring says.
+    - **Bridge:** unchanged for ensembles: the scaffold's bindings and `_core.pyi` were enough.
 
 * **Secrets** (Wave 4): ✅ Done ([#20](https://github.com/fico-dev/python-sdk/pull/20)). As built:
     - **Methods:** `create_secrets(workspace_id, secrets, collection_id=None, name=None, description=None)`: `secrets` is required, so it comes before the optional fields, unlike its place in `SecretsCreateParams` (R6); the bridge's arguments keep the Rust order. `update_secrets(workspace_id, collection_id, name=None, description=None, secrets=None, keep_existing=False)`. The generated ID, every check and the update's `PATCH` operations are the Rust SDK's.
