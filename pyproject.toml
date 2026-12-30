@@ -25,7 +25,7 @@ Repository = "https://github.com/fico-dev/python-sdk"
 # extension module fico_sdk._core, and the Python package in python/. The
 # version is Cargo.toml's.
 [build-system]
-requires = ["maturin>=1.16,<2"]
+requires = ["maturin<2,>=1.16"]
 build-backend = "maturin"
 
 [tool.maturin]
@@ -38,7 +38,7 @@ features = ["abi3"]
 
 [dependency-groups]
 dev = [
-    "maturin==1.16.0",
+    "maturin==1.17.0",
     "mypy==2.4.1",
     "numpydoc==1.11.0",
     "pre-commit==4.7.0",
